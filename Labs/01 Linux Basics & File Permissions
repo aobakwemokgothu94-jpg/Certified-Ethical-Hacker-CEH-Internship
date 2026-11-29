@@ -1,0 +1,70 @@
+# Lab 01: Linux Basics & File Permissions
+
+**Environment:** TechBiz Security Academy Simulated Linux Terminal  
+**User Account:** `student` (`/home/student`)  
+**Objective:** Navigate the Linux filesystem, inspect user identity and running services, locate world-writable (`777`) files, and extract hidden flags.
+
+---
+
+## 1. User Identity & Working Directory
+Checked the current user context, home directory path, and group memberships:
+```bash
+whoami
+pwd
+id
+```
+* **Logged-in Username:** `student`
+* **Home Directory Path:** `/home/student`
+
+---
+
+## 2. Filesystem Inspection & Permission Auditing
+Listed files in the user directory and searched the system for files with insecure world-writable (`777` / `-rwxrwxrwx`) permissions:
+```bash
+ls -la
+find / -perm 777
+ls -la /opt
+```
+* **World-Writable File (`777`):** `backup.sh` (located at `/opt/backup.sh`)
+* **Remediation Command:** Restricted permissions so only the owner can write to the script:
+  ```bash
+  chmod 644 /opt/backup.sh
+  ```
+
+---
+
+## 3. Running Services & Listening Ports
+Inspected active network sockets and running processes to identify which daemon was listening on port `22`:
+```bash
+ss -tulnp
+ps aux
+```
+* **Service on Port 22:** `sshd` (OpenSSH daemon)
+
+---
+
+## 4. Flag Extraction
+Inspected local files in `/home/student` to recover the hidden flag:
+```bash
+cat notes.txt
+```
+* **Hidden Flag:** Retrieved from `/home/student/notes.txt` *(29 characters: `TBS{...}`)*.
+
+---
+
+## Summary of Findings & Answers
+
+| Question | Finding |
+| :--- | :--- |
+| **Home directory path** | `/home/student` |
+| **Logged-in username** | `student` |
+| **World-writable file (`777`)** | `backup.sh` |
+| **Service listening on port 22** | `sshd` |
+| **Hidden flag location** | `/home/student/notes.txt` |
+
+---
+
+## Key Takeaways & Remediation
+* **Eliminate World-Writable Scripts (`777`):** Any user on the system can modify a `777` script like `/opt/backup.sh`, leading to privilege escalation if executed by `root` or a cron job. Restrict scripts to `755` or `644`.
+* **Audit Listening Services:** Regularly verify exposed ports (`ss -tulnp`) to ensure only required daemons like `sshd` are running.
+* **Protect Sensitive Notes:** Never store flags, credentials, or sensitive configuration notes in plaintext files readable by unauthorized users.
