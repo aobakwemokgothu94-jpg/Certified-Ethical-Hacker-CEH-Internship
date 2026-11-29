@@ -1,0 +1,263 @@
+# SOC Lab 09 — Incident Response & Containment
+
+**TechBiz Security Academy**  
+**Environment:** `root@techbiz-lab` — simulated, safe and legal practice range  
+**Lab result:** **10/10 — Completed**  
+**Incident reference:** `INC-2026-0826`
+
+---
+
+## 1. Lab objective
+
+Investigate the escalation of the compromise from SOC Lab 07.
+
+The investigation covers:
+- Reviewing endpoint process activity
+- Identifying the persistence mechanism
+- Finding the external exfiltration destination
+- Building the incident timeline
+- Determining the correct containment order while preserving evidence
+
+## 2. Available files
+
+### Command
+```bash
+logs
+```
+
+### Output
+```text
+Available files:
+process.log
+exfil.log
+response.txt
+```
+
+The lab displayed the following objective completion:
+
+```text
+[+] Objective complete — Review the endpoint process log
+```
+
+## 3. Initial file-access attempts
+
+The following commands were attempted with an incorrect filename:
+
+```bash
+cat proccess.log
+```
+
+Output:
+```text
+cat: proccess.log: No such file
+```
+
+A second attempt used the same incorrect filename:
+
+```bash
+cat proccess.log
+```
+
+Output:
+```text
+cat: proccess.log: No such file
+```
+
+**Correction:** The actual filename is `process.log`, not `proccess.log`.
+
+## 4. Inspect the exfiltration log
+
+### Command
+```bash
+cat exfil.log
+```
+
+### Output
+```text
+2026-08-26 02:52:18 files01 OUT 198.51.100.77:443  412 MB  duration 00:14:22
+
+2026-08-26 03:07:02 files01 OUT 198.51.100.77:443    2 MB  duration 00:00:11
+```
+
+### Findings
+
+| Field | First transfer | Second transfer |
+|---|---|---|
+| Date | 2026-08-26 | 2026-08-26 |
+| Time | 02:52:18 | 03:07:02 |
+| Host | files01 | files01 |
+| Direction | OUT | OUT |
+| Destination | 198.51.100.77:443 | 198.51.100.77:443 |
+| Data transferred | 412 MB | 2 MB |
+| Duration | 00:14:22 | 00:00:11 |
+
+**Exfiltration destination:** `198.51.100.77`
+
+**First transfer:** `412 MB`
+
+**Total across the two recorded transfers:** `414 MB`
+
+## 5. Read the incident response notes
+
+### Command
+```bash
+cat response.txt
+```
+
+### Output
+```text
+IR notes - INC-2026-0826
+------------------------
+
+Order matters: isolate the host FIRST, preserve volatile evidence,
+then remove persistence and the rogue account. Eradicating before
+containment lets the attacker back in and destroys your timeline.
+
+TBS{contain_before_eradicate}
+```
+
+### Findings
+
+The response notes establish the correct sequence:
+
+1. Isolate the host first.
+2. Preserve volatile evidence.
+3. Remove persistence and the rogue account afterward.
+
+Eradicating before containment can allow the attacker to regain access and destroy evidence needed to reconstruct the incident timeline.
+
+## 6. Build the incident timeline
+
+### Command
+```bash
+timeline
+```
+
+### Output
+```text
+INCIDENT TIMELINE
+──────────────────────────────────────────────────────────
+02:11  Password spray begins from 203.0.113.66
+02:39  Successful authentication as r.malik
+02:41  Finance directory archived to /tmp
+02:45  Scheduled task created for persistence
+02:46  Rogue local administrator account added
+02:52  412 MB exfiltrated to 198.51.100.77
+```
+
+### Timeline interpretation
+
+| Time | Incident activity |
+|---|---|
+| 02:11 | Password spray begins from `203.0.113.66` |
+| 02:39 | Successful authentication as `r.malik` |
+| 02:41 | Finance directory archived to `/tmp` |
+| 02:45 | Scheduled task created for persistence |
+| 02:46 | Rogue local administrator account added |
+| 02:52 | 412 MB exfiltrated to `198.51.100.77` |
+
+This timeline connects the initial password-spray activity to successful account access, preparation of finance data, persistence, privilege establishment through a rogue administrator account, and outbound data transfer.
+
+## 7. Inspect the endpoint process log
+
+### Correct command
+```bash
+cat process.log
+```
+
+### Output
+```text
+2026-08-26 02:41:33 files01 r.malik  tar -czf /tmp/x.tgz /srv/finance
+
+2026-08-26 02:44:10 files01 r.malik  powershell -enc <base64 blob>
+
+2026-08-26 02:45:02 files01 SYSTEM   schtasks /create /tn "WinUpdateSvc" /tr svc.exe /sc onlogon
+
+2026-08-26 02:46:31 files01 SYSTEM   net user backup_adm P@ssw0rd! /add
+
+2026-08-26 02:46:40 files01 SYSTEM   net localgroup administrators backup_adm /add
+```
+
+### Process findings
+
+**02:41:33 — Finance archive**
+
+```bash
+tar -czf /tmp/x.tgz /srv/finance
+```
+
+The command creates a compressed archive of `/srv/finance` at `/tmp/x.tgz`.
+
+**02:44:10 — Encoded PowerShell**
+
+```powershell
+powershell -enc <base64 blob>
+```
+
+The process log records an encoded PowerShell command. The supplied evidence does not reveal the decoded command contents.
+
+**02:45:02 — Scheduled task persistence**
+
+```cmd
+schtasks /create /tn "WinUpdateSvc" /tr svc.exe /sc onlogon
+```
+
+A scheduled task named `WinUpdateSvc` was created to run `svc.exe` when a user logs on.
+
+**02:46:31 — Rogue account creation**
+
+```cmd
+net user backup_adm P@ssw0rd! /add
+```
+
+A local account named `backup_adm` was created.
+
+**02:46:40 — Administrator group membership**
+
+```cmd
+net localgroup administrators backup_adm /add
+```
+
+The newly created account was added to the local Administrators group.
+
+## 8. Identify the persistence mechanism
+
+### Command
+```bash
+grep schtasks process.log
+```
+
+### Output
+```text
+2026-08-26 02:45:02 files01 SYSTEM   schtasks /create /tn "WinUpdateSvc" /tr svc.exe /sc onlogon
+```
+
+### Finding
+
+The persistence mechanism was a **scheduled task** created using Windows `schtasks`.
+
+- Task name: `WinUpdateSvc`
+- Program launched: `svc.exe`
+- Trigger: `onlogon`
+
+The lab objective was marked complete:
+
+```text
+[+] Objective complete — Identify the persistence mechanism
+```
+
+## 9. Determine the containment order
+
+### Command
+```bash
+contain
+```
+
+### Output
+```text
+CONTAINMENT ORDER
+──────────────────────────────────────────────────────────
+1. Isolate the host from the network (preserve it powered on).
+2. Capture volatile evidence — memory, connections, sessions.
+3. Disable the compromised account and the rogue local admin.
+4. Remove the scheduled task persistence.
