@@ -1,0 +1,301 @@
+# SOC Lab 08 — Phishing Email Analysis
+
+**TechBiz Security Academy**  
+**Environment:** `root@techbiz-lab` — simulated, safe and legal practice range  
+**Lab result:** **10/10 — Completed**  
+**Incident reference:** `REP-2026-0827`
+
+---
+
+## 1. Lab objective
+
+Analyse the headers and body of a reported suspicious email to determine whether it is malicious.
+
+The investigation covers:
+- Email authentication: SPF, DKIM and DMARC
+- Sender identity and lookalike domain
+- Display-name impersonation
+- Actual hyperlink destination
+- Incident verdict and recommended response
+
+## 2. Available files
+
+### Command
+```bash
+logs
+```
+
+### Output
+```text
+Available files:
+email.eml
+analysis.txt
+```
+
+## 3. Open and inspect the reported email
+
+### Command
+```bash
+cat email.eml
+```
+
+### Output
+```text
+Received: from mail.techbiz-secure-login.com (203.0.113.201)
+
+Authentication-Results: spf=fail (sender IP is 203.0.113.201);
+                        dkim=none; dmarc=fail action=quarantine
+
+From: "TechBiz IT Support" <it-support@techbiz-secure-login.com>
+
+To: a.khan@techbiz-sec.com
+
+Subject: [URGENT] Your mailbox will be disabled in 24 hours
+
+Dear user,
+
+Our records show your mailbox quota is exceeded. Verify within 24 hours
+or access will be permanently revoked.
+
+<a href="https://techbiz-secure-login.com/owa/verify?id=8842">https://mail.techbiz-sec.com/owa</a>
+
+IT Support Desk
+```
+
+### Analysis
+
+The message claims to come from TechBiz IT Support and pressures the recipient to verify their mailbox within 24 hours.
+
+The sender uses `techbiz-secure-login.com`, while the legitimate-looking link text displays `mail.techbiz-sec.com`.
+
+The actual hyperlink destination is different from the text shown to the recipient.
+
+## 4. Inspect email authentication results
+
+### Command
+```bash
+grep Authentication-Results email.eml
+```
+
+### Output
+```text
+Authentication-Results: spf=fail (sender IP is 203.0.113.201);
+```
+
+The complete authentication results from the email are:
+
+```text
+spf=fail
+dkim=none
+dmarc=fail action=quarantine
+```
+
+### Findings
+
+| Authentication check | Result |
+|---|---|
+| SPF | FAIL |
+| DKIM | NONE |
+| DMARC | FAIL — quarantine action |
+
+The message failed SPF and DMARC authentication, and no DKIM signature was present.
+
+## 5. Identify the sender and sending domain
+
+### Command
+```bash
+grep From email.eml
+```
+
+### Output
+```text
+Received: from mail.techbiz-secure-login.com (203.0.113.201)
+
+From: "TechBiz IT Support" <it-support@techbiz-secure-login.com>
+```
+
+### Findings
+
+- Display name: `TechBiz IT Support`
+- Sender address: `it-support@techbiz-secure-login.com`
+- Sending domain: `techbiz-secure-login.com`
+- Sending IP: `203.0.113.201`
+
+The display name impersonates internal IT Support. The analysis notes identify the domain as a lookalike domain registered six days earlier.
+
+The technique of faking the sender's displayed identity is **spoofing**.
+
+## 6. Extract the actual payload link
+
+### Command
+```bash
+grep href email.eml
+```
+
+### Output
+```text
+<a href="https://techbiz-secure-login.com/owa/verify?id=8842">https://mail.techbiz-sec.com/owa</a>
+```
+
+### Link comparison
+
+| Link component | Value |
+|---|---|
+| Displayed link text | `https://mail.techbiz-sec.com/owa` |
+| Actual hyperlink URL | `https://techbiz-secure-login.com/owa/verify?id=8842` |
+| Actual destination domain | `techbiz-secure-login.com` |
+
+The actual destination is `techbiz-secure-login.com`, not `mail.techbiz-sec.com`.
+
+This mismatch is a phishing indicator because the visible link disguises the real destination.
+
+## 7. Read the incident analysis notes
+
+### Command
+```bash
+cat analysis.txt
+```
+
+### Output
+```text
+Mail analysis - REP-2026-0827
+-----------------------------
+
+SPF fail, DKIM absent, DMARC fail. Lookalike domain registered 6 days ago.
+
+Display name impersonates internal IT. Link text does not match the href.
+
+Verdict: malicious credential phishing. Block domain, purge, reset if clicked.
+
+TBS{spf_fail_lookalike_domain}
+```
+
+### Incident verdict
+
+**Malicious credential phishing.**
+
+The evidence includes:
+1. SPF authentication failure.
+2. Missing DKIM signature.
+3. DMARC failure with quarantine action.
+4. A lookalike sending domain.
+5. Impersonation of the internal IT Support display name.
+6. A mismatch between the visible link text and its actual destination.
+7. An urgent account-disablement threat designed to pressure the recipient.
+
+The notes recommend blocking the domain, purging the email, and resetting credentials if the recipient clicked the link.
+
+## 8. Graded questions and verified answers
+
+| Question | Answer | Result |
+|---|---|---|
+| Q1. Did SPF pass or fail? | `fail` | Correct |
+| Q2. What domain does the link actually point to? | `techbiz-secure-login.com` | Correct |
+| Q3. What is the technique of faking the From display name called? | `spoofing` | Correct |
+| Q4. What should the analyst do FIRST for other recipients? | `block` | Correct |
+| Q5. Submit the flag in the mail analysis notes. | `TBS{spf_fail_lookalike_domain}` | Correct |
+
+### Incorrect attempts and corrections recorded
+
+The lab initially marked Q4 and Q2 incorrect. The expected answer formats were:
+
+- Q4: five characters.
+- Q2: six characters, hyphen, six characters, dot, three characters.
+
+The final accepted answers were:
+```text
+Q2: techbiz-secure-login.com
+Q4: block
+```
+
+All five questions were eventually marked correct.
+
+## 9. Complete command reference
+
+Commands used during the investigation:
+
+```bash
+# List available files
+logs
+
+# Open the reported email
+cat email.eml
+
+# Read the analysis notes
+cat analysis.txt
+
+# Inspect authentication results
+grep Authentication-Results email.eml
+
+# Identify the sender and sending domain
+grep From email.eml
+
+# Extract the actual hyperlink
+grep href email.eml
+```
+
+Other lab-supported commands:
+
+```bash
+help
+questions
+answer q1 <value>
+qhint q1
+hint
+reset
+```
+
+## 10. Completion evidence
+
+The lab reported these completed objectives:
+
+```text
+[+] Objective complete — Open the reported email
+[+] Objective complete — Inspect the authentication results
+[+] Objective complete — Identify the real sending domain
+[+] Objective complete — Extract the payload link
+[+] Objective complete — Record your verdict
+
+████ LAB COMPLETE ████
+All objectives met and all questions answered.
+Next lab unlocked: SOC: Incident Response & Containment
+```
+
+**Final score:** 10/10
+
+**Flag:**
+```text
+TBS{spf_fail_lookalike_domain}
+```
+
+## 11. Preview — Investigation findings
+
+| Investigation area | Verified finding |
+|---|---|
+| Incident reference | `REP-2026-0827` |
+| Sender | `it-support@techbiz-secure-login.com` |
+| Sending IP | `203.0.113.201` |
+| SPF | Fail |
+| DKIM | None |
+| DMARC | Fail — quarantine |
+| Lookalike domain | `techbiz-secure-login.com` |
+| Display-name technique | Spoofing |
+| Actual link destination | `techbiz-secure-login.com` |
+| Verdict | Malicious credential phishing |
+| First action for other recipients | Block |
+| Lab score | 10/10 |
+
+## 12. Preview — Incident response recommendations
+
+Based on the supplied incident notes:
+
+1. Block the malicious domain.
+2. Purge the phishing email from other recipients' mailboxes.
+3. Reset credentials if a recipient clicked the link.
+
+**Evidence boundary:** The lab notes recommend these actions. This exercise did not provide evidence that a real mail system was configured, that messages were actually purged, or that credentials were reset.
+
+---
+
+**Lab status: COMPLETED — 10/10**  
+**Next lab unlocked: SOC: Incident Response & Containment**
