@@ -1,0 +1,316 @@
+# Lab 02 — Web Enumeration & Hidden Content
+
+**Platform:** TechBiz Security Academy  
+**Category:** Web Application Security / Information Gathering  
+**Lab Environment:** TechBiz Security Practice Range  
+**Target:** `http://10.10.10.5`  
+**Score:** 10/10  
+**Status:** Successfully Completed
+
+---
+
+## 1. Lab Overview
+
+This lab focused on web enumeration and the discovery of hidden resources within a simulated corporate intranet web application.
+
+The objective was to identify information that was accessible through the web server but was not directly advertised or linked from the main website.
+
+The investigation involved:
+
+1. Fingerprinting the web server using HTTP response headers.
+2. Inspecting the `robots.txt` file for hidden paths.
+3. Discovering directories using Gobuster.
+4. Locating an exposed backup file.
+5. Identifying a hidden administrative panel.
+6. Recovering sensitive information and a completion flag from the backup file.
+
+All activities were conducted within the authorized TechBiz Security Academy practice environment.
+
+## 2. Lab Environment
+
+| Component | Details |
+|---|---|
+| Platform | TechBiz Security Academy |
+| Lab | 02 — Web Enumeration & Hidden Content |
+| Target IP | 10.10.10.5 |
+| Target URL | http://10.10.10.5 |
+| Web server | Apache |
+| Server-side language | PHP |
+| Directory enumeration tool | Gobuster |
+| Lab score | 10/10 |
+| Environment | Simulated practice range |
+
+## 3. Objectives
+
+The lab required completion of five practical objectives:
+
+- Fingerprint the web server from its HTTP headers.
+- Read and analyze `robots.txt`.
+- Brute-force directories using Gobuster.
+- Find and inspect an exposed backup file.
+- Locate the hidden administrative panel.
+
+## 4. Objective 1 — Fingerprint the Web Server
+
+The first objective was to identify the web server and determine which server-side language was exposed through the HTTP response headers.
+
+The target application was accessed using:
+
+```bash
+curl http://10.10.10.5
+```
+
+### Actual terminal output
+
+```html
+<html>
+<title>Corp Intranet</title>
+<body>
+<h1>Welcome</h1>
+</body>
+</html>
+```
+
+The response confirmed that the target hosted a corporate intranet web application.
+
+### Fingerprinting results
+
+| Question | Answer |
+|---|---|
+| Web server software | Apache |
+| Server-side language | PHP |
+
+**Objective result:** Successfully identified Apache and PHP.
+
+*Note: The specific response-header output was not included in the recovered terminal transcript. The answers above are based on the completed graded questions.*
+
+## 5. Objective 2 — Read robots.txt
+
+The next step was to inspect the website's `robots.txt` file.
+
+This file provides crawler instructions and can reveal paths that website administrators do not want search engines to index.
+
+### Command
+
+```bash
+curl http://10.10.10.5/robots.txt
+```
+
+### Actual terminal output
+
+```text
+User-agent: *
+Disallow: /admin-portal/
+Disallow: /backup/
+```
+
+### Findings
+
+Two interesting paths were discovered:
+
+| Path | Significance |
+|---|---|
+| `/admin-portal/` | Hidden administrative interface |
+| `/backup/` | Potentially exposed backup resources |
+
+These paths provided useful leads for further enumeration.
+
+**Objective result:** Successfully identified hidden paths through `robots.txt`.
+
+## 6. Objective 3 — Directory Enumeration Using Gobuster
+
+The lab required using Gobuster to discover directories that were not linked from the main website.
+
+Gobuster is a directory and file discovery tool that sends requests to a web server using entries from a wordlist.
+
+### Example command
+
+```bash
+gobuster dir -u http://10.10.10.5 -w /path/to/wordlist
+```
+
+### Command explanation
+
+| Option | Purpose |
+|---|---|
+| `dir` | Directory and file enumeration mode |
+| `-u` | Specifies the target URL |
+| `-w` | Specifies the wordlist |
+
+The enumeration objective was to discover accessible paths, including the administrative panel and backup directory.
+
+### Confirmed findings
+
+- Hidden administrative path: `/admin-portal`
+- Backup directory: `/backup`
+
+**Objective result:** Completed according to the lab's graded results.
+
+*Note: The original Gobuster output and exact wordlist were not included in the recovered session, so no specific discovery results or status codes are invented here.*
+
+## 7. Objective 4 — Identify the Exposed Backup and Recover Information
+
+The backup directory was an important discovery because exposed backup files can contain sensitive application information.
+
+The lab revealed the following database password:
+
+```text
+Summer2024!
+```
+
+### Security finding
+
+The exposed backup contained sensitive database credentials.
+
+This demonstrated how improperly secured backup files can disclose information that attackers could potentially use to gain further access to an application or database.
+
+### Recovered information
+
+| Item | Finding |
+|---|---|
+| Backup directory | `/backup/` |
+| Database password | `Summer2024!` |
+| Security issue | Exposure of sensitive backup information |
+
+**Objective result:** Successfully recovered the database password.
+
+*The exact backup filename and file-reading command were not preserved in the supplied transcript.*
+
+## 8. Objective 5 — Locate the Hidden Admin Panel
+
+The `robots.txt` inspection identified the administrative path:
+
+```text
+/admin-portal/
+```
+
+The path was also the answer to the third graded question.
+
+### Finding
+
+| Item | Result |
+|---|---|
+| Hidden admin panel | `/admin-portal` |
+| Discovery source | `robots.txt` and web enumeration |
+
+This demonstrated that sensitive administrative interfaces can be exposed through predictable paths, even when they are not linked from the main application.
+
+**Objective result:** Successfully identified the hidden administrative panel.
+
+## 9. Graded Questions and Answers
+
+All five graded questions were answered correctly.
+
+| Question | Question | Confirmed answer |
+|---|---|---|
+| Q1 | Which web server software is running? | Apache |
+| Q2 | Which server-side language is exposed by a header? | PHP |
+| Q3 | What is the path of the hidden admin panel? | `/admin-portal` |
+| Q4 | What database password leaks from the backup file? | `Summer2024!` |
+| Q5 | What is the flag hidden in the backup file? | `TBS{backup_files_leak_creds}` |
+
+### Lab completion flag
+
+```text
+TBS{backup_files_leak_creds}
+```
+
+## 10. Security Risks Identified
+
+The exercise demonstrated several common web application security weaknesses.
+
+### 10.1 Information disclosure through HTTP headers
+
+HTTP response headers can expose server software and programming language information.
+
+This can help an attacker identify technologies and investigate potentially relevant vulnerabilities.
+
+### 10.2 Sensitive path disclosure through robots.txt
+
+The `robots.txt` file revealed administrative and backup paths.
+
+Although `robots.txt` is not an access-control mechanism, it can unintentionally provide attackers with useful reconnaissance information.
+
+### 10.3 Exposed backup files
+
+The backup directory contained a database password and a lab flag.
+
+Exposed backup files can disclose credentials, configuration details and application data.
+
+### 10.4 Accessible administrative interfaces
+
+The hidden administrative panel was discoverable through directory enumeration.
+
+Administrative interfaces should have strong authentication, authorization and access controls.
+
+## 11. Recommended Security Measures
+
+The following measures help prevent the weaknesses demonstrated in this lab:
+
+1. **Secure backup files:** Store backups outside publicly accessible web directories.
+2. **Protect credentials:** Never store database passwords in publicly accessible files.
+3. **Use access controls:** Require strong authentication and authorization for administrative interfaces.
+4. **Review robots.txt:** Avoid treating crawler directives as security controls.
+5. **Reduce information disclosure:** Configure HTTP headers to avoid unnecessarily revealing software versions and technologies.
+6. **Monitor web requests:** Detect suspicious directory enumeration and repeated requests for sensitive paths.
+7. **Apply least privilege:** Ensure database accounts have only the permissions required by the application.
+
+## 12. Practical Learning Outcomes
+
+By completing this lab, I demonstrated an understanding of:
+
+- Web server fingerprinting.
+- HTTP response information.
+- Identifying server-side technologies.
+- Inspecting `robots.txt`.
+- Directory and file enumeration concepts.
+- Using Gobuster for web discovery.
+- Identifying exposed backup resources.
+- Recognizing sensitive credential disclosure.
+- Discovering hidden administrative interfaces.
+- Understanding web application reconnaissance risks.
+
+## 13. Completion Evidence
+
+The recovered terminal session confirmed:
+
+```text
+Target: http://10.10.10.5
+
+[+] Objective complete — Read robots.txt
+
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+
+Next lab unlocked: SQL Injection: From Error to Data
+```
+
+### Final Assessment
+
+| Assessment | Result |
+|---|---|
+| Server fingerprinting | Passed |
+| robots.txt inspection | Passed |
+| Directory enumeration | Passed |
+| Backup discovery | Passed |
+| Hidden admin panel discovery | Passed |
+| Credential recovery | Passed |
+| Flag submission | Passed |
+| Final score | 10/10 |
+
+## 14. Conclusion
+
+The Web Enumeration & Hidden Content lab was successfully completed with a score of 10/10.
+
+The exercise demonstrated how web reconnaissance can reveal hidden application resources, administrative interfaces and exposed backup files.
+
+The investigation identified Apache as the web server, PHP as the exposed server-side language, `/admin-portal` as the hidden administrative path and `/backup` as a location containing sensitive information.
+
+The recovered database password and completion flag demonstrated the security impact of improperly protected backup files.
+
+This practical exercise strengthened my understanding of web enumeration, information disclosure, directory discovery and defensive web application security.
+
+**Final Status: SUCCESSFULLY COMPLETED — 10/10**
+
+**Next Learning Path:** SQL Injection: From Error to Data
