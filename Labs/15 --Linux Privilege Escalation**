@@ -1,0 +1,470 @@
+#
+**TechBiz Security Academy — Lab
+
+**Result:** 11/11  
+**Status:** Completed  
+**Flag:** `TBS{sudo_find_is_a_root_shell}`  
+**Next lab unlocked:** Packet Analysis: Reading Traffic Like an Analyst
+
+---
+
+## 1. Lab overview
+
+The objective was to investigate a low-privilege Linux account, identify privilege-escalation opportunities and obtain root access in the simulated practice environment. The investigation covered sudo permissions, SUID binaries, scheduled jobs, writable files and hardening recommendations.
+
+The lab used the simulated and legal TechBiz Security Academy practice range.
+
+### Objectives
+
+1. Check what sudo permits without a password.
+2. Enumerate SUID binaries.
+3. Review scheduled jobs.
+4. Find a writable file that root executes.
+5. Escalate to root.
+6. Record the hardening advice.
+
+## 2. Enumerate sudo permissions
+
+**Command:**
+```bash
+sudo -l
+```
+
+**Output:**
+```text
+User student may run the following commands on files01:
+
+  (root) NOPASSWD: /usr/bin/find
+
+>> A binary you can run as root that can also spawn a shell IS root.
+
+[+] Objective complete — Check what sudo permits without a password
+```
+
+**Finding:** The `student` account could run `/usr/bin/find` as root without entering a password.
+
+**Graded question q1:** Which binary can you run as root without a password?
+
+**Submitted answer:** `find`  
+**Result:** Correct
+
+## 3. Enumerate SUID binaries
+
+**Command:**
+```bash
+suid
+```
+
+**Output:**
+```text
+SUID binaries found:
+
+  /usr/bin/passwd
+
+  /usr/bin/sudo
+
+  /bin/mount
+
+  /usr/bin/nmap  <-- unusual
+
+>> SUID means the binary runs as its OWNER, not as you.
+
+[+] Objective complete — Enumerate SUID binaries
+```
+
+**Graded question q2:** Which unusual binary carries the SUID bit?
+
+**Submitted answer:** `nmap`  
+**Result:** Correct
+
+**Finding:** The lab identified `/usr/bin/nmap` as the unusual SUID binary. Other listed SUID binaries were `passwd`, `sudo` and `mount`.
+
+## 4. Review scheduled jobs
+
+**Command:**
+```bash
+crontab
+```
+
+**Output:**
+```text
+Scheduled jobs:
+
+  */5 * * * * root /opt/backup.sh
+
+>> Note who the job runs as. root jobs are worth following up.
+
+[+] Objective complete — Review scheduled jobs
+```
+
+**Finding:** The script `/opt/backup.sh` was scheduled to run every five minutes as root.
+
+**Graded question q3:** Which script does root execute every five minutes?
+
+**Submitted answer:** `backup.sh`  
+**Result:** Correct
+
+## 5. Identify writable files executed by privileged users
+
+**Command:**
+```bash
+writable
+```
+
+**Output:**
+```text
+World-writable files executed by privileged users:
+
+  /opt/backup.sh  (root-owned job, world-writable: -rwxrwxrwx)
+
+>> If root executes a file you can edit, you can execute code as root.
+
+[+] Objective complete — Find a writable file that root executes
+```
+
+**Finding:** `/opt/backup.sh` was root-owned but world-writable. This created a privilege-escalation risk because a low-privilege user could potentially modify a script executed by root.
+
+## 6. Attempt privilege escalation
+
+The first attempt used an incomplete vector name.
+
+**Command:**
+```bash
+exploit sudo
+```
+
+**Output:**
+```text
+Usage: exploit <vector>    available: sudo-find, cron-backup, kernel
+```
+
+The available vectors were:
+- `sudo-find`
+- `cron-backup`
+- `kernel`
+
+The sudo-based vector was then selected.
+
+**Command:**
+```bash
+exploit sudo-find
+```
+
+**Output:**
+```text
+[*] Attempting sudo-find ...
+
+[+] Root shell obtained.
+
+>> find can execute commands via -exec, and sudo runs it as root.
+
+root@files01:~#
+
+[+] Objective complete — Escalate to root
+```
+
+**Finding:** The lab successfully obtained a root shell through the permitted `find` binary. The explanation identified `find`'s ability to execute commands through `-exec`, combined with its passwordless sudo permission.
+
+**Graded question q1:** Which binary can you run as root without a password?
+
+**Result:** Correct — `find`
+
+## 7. Recover the root proof and flag
+
+Several initial attempts did not locate the proof file.
+
+### Attempt 1 — List the root directory
+
+**Command:**
+```bash
+ls /root
+```
+
+**Output:**
+```text
+Not available in this lab.
+```
+
+### Attempt 2 — Incorrect filename
+
+**Command:**
+```bash
+cat /root/fiag.txt
+```
+
+**Output:**
+```text
+cat: /root/fiag.txt: No such file
+```
+
+### Attempt 3 — Incorrect hint syntax
+
+**Command:**
+```bash
+qhint 5
+```
+
+**Output:**
+```text
+Usage: qhint <id>    e.g.  qhint q1
+```
+
+### Request the correct hint
+
+**Command:**
+```bash
+qhint q5
+```
+
+**Output:**
+```text
+Hint for q5: Escalate first, then read the file in /root.
+
+Shape: ___{__________________________}   (30 characters)
+```
+
+### Walkthrough hint
+
+**Command:**
+```bash
+hint
+```
+
+**Output:**
+```text
+Hint 1: Always start here: sudo -l
+```
+
+### Repeat the successful escalation
+
+**Command:**
+```bash
+exploit sudo-find
+```
+
+**Output:**
+```text
+[*] Attempting sudo-find ...
+
+[+] Root shell obtained.
+
+>> find can execute commands via -exec, and sudo runs it as root.
+
+root@files01:~#
+```
+
+### Incorrect proof filename
+
+**Command:**
+```bash
+cat /root/root.txt
+```
+
+**Output:**
+```text
+cat: /root/root.txt: No such file
+```
+
+The lab's `help` command then identified the correct proof-file location.
+
+**Command:**
+```bash
+help
+```
+
+**Output:**
+```text
+COMMANDS
+──────────────────────────────────────────────────────────
+
+sudo -l                     what may I run as root
+
+suid / crontab / writable / kernel
+
+exploit <vector>            attempt an escalation
+
+cat /root/proof.txt         after escalating
+
+harden                      hardening advice
+
+questions                   graded question list
+
+answer <id> <value>         submit an answer
+
+qhint <id>                  clue for one question
+
+objectives / hint / clear / reset / banner
+```
+
+### Read the correct proof file
+
+**Command:**
+```bash
+cat /root/proof.txt
+```
+
+**Output:**
+```text
+root@files01
+
+TBS{sudo_find_is_a_root_shell}
+```
+
+**Graded question q5:** Submit the flag from `/root` after escalating.
+
+**Submitted answer:** `TBS{sudo_find_is_a_root_shell}`  
+**Result:** Correct
+
+## 8. Record hardening recommendations
+
+**Command:**
+```bash
+harden
+```
+
+**Output:**
+```text
+HARDENING
+----------------------------------------------------------
+
+- Remove NOPASSWD sudo rules for binaries that can spawn a shell (see GTFOBins).
+
+- Strip the SUID bit from anything that does not genuinely require it.
+
+- Root-run scripts must be root-owned and NOT world-writable.
+
+- Keep the kernel and packages patched, but fix configuration first — it is the common path.
+
+- Apply least privilege: every vector above is something granted more broadly than needed.
+
+[+] Objective complete — Record the hardening advice
+```
+
+### Hardening measures recorded
+
+1. Remove passwordless sudo permissions for binaries capable of spawning shells.
+2. Remove unnecessary SUID permissions.
+3. Ensure root-run scripts are root-owned and not world-writable.
+4. Keep the kernel and software packages patched.
+5. Apply least privilege so accounts and processes receive only the permissions they need.
+
+**Graded question q4:** What is the single best hardening control here?
+
+**Submitted answer:** `least privilege`  
+**Result:** Correct
+
+## 9. Graded questions and answers
+
+| Question | Submitted answer | Result |
+|---|---|---|
+| q1 — Binary executable as root without a password | `find` | Correct |
+| q2 — Unusual SUID binary | `nmap` | Correct |
+| q3 — Script root executes every five minutes | `backup.sh` | Correct |
+| q4 — Single best hardening control | `least privilege` | Correct |
+| q5 — Flag from `/root` after escalation | `TBS{sudo_find_is_a_root_shell}` | Correct |
+
+**Score: 11/11**
+
+## 10. Quick reference
+
+| Command | Purpose |
+|---|---|
+| `help` | Display available commands |
+| `sudo -l` | Check permitted sudo commands |
+| `suid` | Find SUID binaries |
+| `crontab` | Review scheduled jobs |
+| `writable` | Find world-writable files executed by privileged users |
+| `kernel` | Display kernel and OS version |
+| `exploit <vector>` | Attempt an escalation vector |
+| `cat /root/proof.txt` | Read the root proof after escalation |
+| `harden` | Display hardening advice |
+| `questions` | Display graded questions |
+| `answer <id> <value>` | Submit a graded answer |
+| `qhint <id>` | Request a clue |
+| `hint` | Display the next walkthrough step |
+| `reset` | Clear lab progress |
+
+## 11. Previews and key findings
+
+### Preview 1 — Passwordless sudo permission
+
+```text
+(root) NOPASSWD: /usr/bin/find
+```
+
+### Preview 2 — Unusual SUID binary
+
+```text
+/usr/bin/nmap
+```
+
+### Preview 3 — Root scheduled job and writable script
+
+```text
+*/5 * * * * root /opt/backup.sh
+
+/opt/backup.sh
+-rwxrwxrwx
+```
+
+### Preview 4 — Successful privilege escalation
+
+```text
+exploit sudo-find
+
+[+] Root shell obtained.
+root@files01:~#
+```
+
+### Preview 5 — Root proof
+
+```text
+root@files01
+
+TBS{sudo_find_is_a_root_shell}
+```
+
+### Preview 6 — Investigation workflow
+
+```text
+Check sudo permissions
+        |
+        v
+Enumerate SUID binaries
+        |
+        v
+Review scheduled jobs
+        |
+        v
+Identify writable privileged scripts
+        |
+        v
+Attempt an available escalation vector
+        |
+        v
+Obtain root proof
+        |
+        v
+Record hardening recommendations
+```
+
+## 12. Final completion evidence
+
+The lab confirmed that all six objectives were completed and all five graded questions were answered.
+
+```text
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+
+Next lab unlocked: Packet Analysis: Reading Traffic Like an Analyst
+```
+
+**Final result:** 11/11
+
+**Completion flag:**
+```text
+TBS{sudo_find_is_a_root_shell}
+```
+
+**Next lab:** [Packet Analysis: Reading Traffic Like an Analyst](https://academy.techbiz-sec.com/labs/packet-analysis)
