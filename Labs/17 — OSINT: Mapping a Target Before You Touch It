@@ -1,0 +1,356 @@
+# Lab 17 — OSINT: Mapping a Target Before You Touch It
+
+**Platform:** TechBiz Security Academy  
+**Category:** OSINT & Passive Reconnaissance  
+**Target:** `example-corp.com` (simulated dataset)  
+**Environment:** `root@techbiz-lab` — practice range  
+**Score:** 11/11  
+**Status:** Completed  
+**Flag:** `TBS{public_data_is_attack_surface}`  
+**Next lab unlocked:** Cryptography & Encoding: Telling Them Apart
+
+---
+
+## 1. Lab Overview
+
+This lab focused on passive reconnaissance and Open-Source Intelligence (OSINT). The objective was to collect publicly available information about a simulated organisation without directly interacting with or probing its systems.
+
+The investigation covered:
+
+- Domain registration information using WHOIS.
+- DNS records and mail security configuration.
+- Passive subdomain discovery.
+- Employee email address patterns.
+- Historical credential-breach exposure.
+- An exposed public repository containing potentially sensitive information.
+
+The lab emphasised that publicly available information can reveal an organisation's attack surface even when no active scanning or exploitation takes place.
+
+## 2. Registration Record — WHOIS
+
+**Command entered:**
+
+```bash
+whois example-corp.om
+```
+
+**Lab output:**
+
+```text
+Domain:        example-corp.com
+Registrar:     Example Registrar Inc.
+Created:       2011-04-18
+Expires:       2027-04-18
+Registrant:    Example Corp (privacy protected)
+Name servers:  ns1/ns2.example-corp.com
+
+[+] Objective complete — Pull the registration record
+```
+
+The command entered contained a domain typo (`.om`), but the simulated lab returned the registration record for `example-corp.com`.
+
+**Information identified:**
+
+| Field | Result |
+|---|---|
+| Domain | example-corp.com |
+| Registrar | Example Registrar Inc. |
+| Creation date | 2011-04-18 |
+| Expiry date | 2027-04-18 |
+| Registrant | Example Corp (privacy protected) |
+| Name servers | ns1/ns2.example-corp.com |
+
+**Finding:** The registration record provided domain ownership context, registrar information, dates, and name-server details.
+
+## 3. DNS Enumeration
+
+**Command:**
+
+```bash
+dns example-corp.com
+```
+
+**Output:**
+
+```text
+A      example-corp.com        203.0.113.10
+MX     example-corp.com        mail.example-corp.com
+TXT    example-corp.com        "v=spf1 include:_spf.example.com ~all"
+
+>> SPF present. DKIM selector found. NO DMARC record — spoofing is easier without it.
+
+[+] Objective complete — Enumerate DNS records
+```
+
+**DNS findings:**
+
+| Record | Value | Purpose |
+|---|---|---|
+| A | 203.0.113.10 | Maps the domain to an IPv4 address |
+| MX | mail.example-corp.com | Identifies the mail server |
+| TXT | SPF policy | Publishes an SPF sender policy |
+
+The lab reported that SPF was present, a DKIM selector was found, and a DMARC record was missing.
+
+**Security observation:** The missing DMARC record was identified as a mail-security weakness because it removes an important policy mechanism for handling messages that fail authentication checks.
+
+## 4. Passive Subdomain Discovery
+
+**Command:**
+
+```bash
+subdomains example-corp.com
+```
+
+**Output:**
+
+```text
+Passive sources only — nothing is sent to the target.
+
+www.example-corp.com        203.0.113.10
+mail.example-corp.com       203.0.113.11
+vpn.example-corp.com        203.0.113.12
+dev.example-corp.com        203.0.113.44   <-- non-production
+legacy.example-corp.com     203.0.113.45
+
+[+] Objective complete — Discover subdomains passively
+```
+
+**Discovered subdomains:**
+
+| Subdomain | IP address | Observation |
+|---|---|---|
+| www.example-corp.com | 203.0.113.10 | Website |
+| mail.example-corp.com | 203.0.113.11 | Mail service |
+| vpn.example-corp.com | 203.0.113.12 | VPN service |
+| dev.example-corp.com | 203.0.113.44 | Marked non-production |
+| legacy.example-corp.com | 203.0.113.45 | Legacy environment |
+
+**Finding:** `dev.example-corp.com` was identified as the likely forgotten test or development environment.
+
+The discovery was explicitly described by the lab as passive. No direct requests were sent to the target during this step.
+
+## 5. Employee Email Format
+
+**Command:**
+
+```bash
+emails example-corp.com
+```
+
+**Output:**
+
+```text
+j.smith@example-corp.com
+a.khan@example-corp.com
+r.malik@example-corp.com
+
+>> Format is first-initial.lastname — enough to guess any employee address.
+
+[+] Objective complete — Determine the email address format
+```
+
+**Observed examples:**
+
+- `j.smith@example-corp.com`
+- `a.khan@example-corp.com`
+- `r.malik@example-corp.com`
+
+**Finding:** The observed pattern was first initial followed by a surname.
+
+The graded answer accepted by the lab was `first.last`.
+
+**Security observation:** Predictable email formats can make it easier to identify employee addresses. This information may be misused in phishing or account-targeting attempts.
+
+## 6. Historical Breach Exposure Check
+
+**Initial command attempt:**
+
+```bash
+breaches<email>
+```
+
+**Output:**
+
+```text
+breaches<email>: command not found. Type 'help'.
+```
+
+The command was corrected by supplying an actual email address.
+
+**Correct command:**
+
+```bash
+breaches j.smith@example-corp.com
+```
+
+**Output:**
+
+```text
+Found in 2 historical breach corpora (2019, 2021).
+
+>> Reused passwords are how credential stuffing succeeds.
+
+[+] Objective complete — Check an address against breach data
+```
+
+**Finding:** The simulated breach lookup reported that `j.smith@example-corp.com` appeared in two historical breach corpora from 2019 and 2021.
+
+The lab highlighted password reuse as a risk because exposed credentials may be reused in credential-stuffing attempts.
+
+**Important limitation:** The output does not disclose the passwords or establish that the account is currently compromised. It reports historical exposure in the simulated dataset.
+
+## 7. Exposed Repository Discovery
+
+**Command:**
+
+```bash
+leaks
+```
+
+**Output:**
+
+```text
+Public repository: example-corp/internal-scripts
+
+deploy.sh  committed 2024-11-02 — contains a hardcoded API key (since rotated)
+
+README.md  references vpn.example-corp.com and the dev environment
+
+TBS{public_data_is_attack_surface}
+
+[+] Objective complete — Find the exposed repository
+```
+
+**Repository findings:**
+
+| Item | Finding |
+|---|---|
+| Repository | example-corp/internal-scripts |
+| File | deploy.sh |
+| Commit date | 2024-11-02 |
+| Sensitive information | Hardcoded API key |
+| Key status | Since rotated |
+| Additional file | README.md |
+| Infrastructure references | vpn.example-corp.com and the development environment |
+
+**Security observations:**
+
+- The repository exposed information about internal scripts and infrastructure.
+- The deployment script contained a hardcoded API key, although the lab stated that the key had since been rotated.
+- The README referenced the VPN subdomain and development environment.
+- The exposed repository provided the lab's completion flag.
+
+**Recovered flag:**
+
+```text
+TBS{public_data_is_attack_surface}
+```
+
+The flag was submitted and accepted.
+
+## 8. Graded Questions and Final Answers
+
+| Question | Question summary | Accepted answer |
+|---|---|---|
+| q1 | Organisation email format | `first.last` |
+| q2 | Forgotten test environment | `dev.example-corp.com` |
+| q3 | Missing mail security record | `dmarc` |
+| q4 | Why passive OSINT is legally safer than active scanning | `no contact` |
+| q5 | Flag from exposed repository | `TBS{public_data_is_attack_surface}` |
+
+### Answer corrections shown in the transcript
+
+- **q1:** An initial submission was incorrect. The final answer `first.last` was accepted.
+- **q4:** Five incorrect attempts were displayed before the final answer `no contact` was accepted.
+- **q2, q3 and q5:** The transcript shows successful accepted answers.
+
+The final graded-question section displayed all five correct answers.
+
+## 9. Objectives Completed
+
+All six lab objectives were completed:
+
+- [x] Pull the registration record.
+- [x] Enumerate DNS records.
+- [x] Discover subdomains passively.
+- [x] Determine the email address format.
+- [x] Check an address against breach data.
+- [x] Find the exposed repository.
+
+## 10. Commands and Troubleshooting
+
+| Command or attempt | Result |
+|---|---|
+| `whois example-corp.om` | Domain typo in the entered command; lab returned the registration record |
+| `dns example-corp.com` | DNS records enumerated |
+| `subdomains example-corp.com` | Passive subdomains discovered |
+| `emails example-corp.com` | Employee email format identified |
+| `breaches<email>` | Failed: command not found |
+| `breaches j.smith@example-corp.com` | Historical breach exposure found |
+| `leaks` | Public repository and exposed information identified |
+
+The quick-reference commands supplied by the lab were:
+
+```text
+help
+questions
+answer q1 <value>
+qhint q1
+hint
+reset
+```
+
+## 11. Key Learning Outcomes
+
+### Passive reconnaissance
+
+Passive OSINT uses publicly accessible information and passive sources to build an understanding of a target. It avoids directly probing the target's systems.
+
+### DNS and mail security
+
+DNS records reveal infrastructure and mail-routing information. The lab demonstrated the importance of SPF, DKIM and DMARC in email authentication and anti-spoofing controls.
+
+### Subdomain exposure
+
+Development, VPN and legacy subdomains can reveal additional infrastructure that an organisation should inventory and secure.
+
+### Email address patterns
+
+Predictable employee email formats can expose organisational naming conventions and make targeted phishing easier.
+
+### Historical breach exposure
+
+Breach-data checks can identify historical exposure. Password reuse increases the risk of credential stuffing.
+
+### Public repository security
+
+Repositories can unintentionally expose API keys, internal hostnames, deployment details and references to non-production environments. Secrets should not be committed to source control, and exposed credentials should be rotated and managed securely.
+
+## 12. Final Verification
+
+```text
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+11 / 11
+
+Next lab unlocked:
+Cryptography & Encoding: Telling Them Apart
+```
+
+**Final status:** Successfully completed Lab 17 with a score of 11/11.
+
+**Flag:** `TBS{public_data_is_attack_surface}`
+
+**Next lab:** Cryptography & Encoding: Telling Them Apart
+
+---
+
+## 13. Evidence and Scope Notes
+
+This README documents the simulated outputs supplied during the lab. It does not claim that the example domain, IP addresses, repository, email addresses or breach records were independently investigated outside the Academy environment.
+
+The transcript shows the hardcoded API key was already rotated; it does not provide the key itself. It also does not show the contents of `deploy.sh` or `README.md` beyond the findings displayed by the `leaks` command.
+
+The lab was completed using passive reconnaissance commands in the Academy's simulated practice range. No active scanning or exploitation was demonstrated in the supplied transcript.
