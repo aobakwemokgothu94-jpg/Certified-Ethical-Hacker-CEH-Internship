@@ -1,0 +1,66 @@
+# Lab 02: Network Recon & SMB Enumeration
+
+**Target Subnet:** `10.10.10.0/24`  
+**Target File Server:** `10.10.10.12` (`files01`)  
+**Objective:** Discover live hosts on a subnet, scan open ports and service versions, enumerate SMB shares anonymously, and extract sensitive data from a misconfigured world-readable share.
+
+---
+
+## 1. Host Discovery (Ping Sweep)
+Performed an ICMP/ARP host discovery scan across the `10.10.10.0/24` subnet to identify active systems without running a full port scan:
+```bash
+nmap -sn 10.10.10.0/24
+```
+* **Live Hosts Found:** `4` (`gateway`, `web01`, `files01`, and `db01`)
+* **File Server IP:** `10.10.10.12` (`files01`)
+
+---
+
+## 2. Port Scanning & Service Version Fingerprinting
+Scanned `10.10.10.12` to identify open ports and fingerprint the running SMB service:
+```bash
+nmap -sV 10.10.10.12
+```
+* **SMB Port:** `445` (TCP — SMB over IP)
+
+---
+
+## 3. Anonymous SMB Share Enumeration
+Listed all available SMB shares on `10.10.10.12` using a null session (`-N`, no password) to check for unauthenticated access:
+```bash
+smbclient -L //10.10.10.12 -N
+```
+* **Discovered Shares:** `public`, `finance`, `IPC$`
+* **Readable Share:** `public`
+
+---
+
+## 4. Accessing the World-Readable Share & Flag Extraction
+Connected anonymously to the `public` SMB share and inspected its contents:
+```bash
+smbclient //10.10.10.12/public
+```
+Inside the `smb: \>` prompt:
+```text
+ls
+cat flag.txt
+```
+* **Recovered Flag:** Extracted from the `public` share *(31 characters: `TBS{...}`)*.
+
+---
+
+## Summary of Findings & Answers
+
+| Question | Finding |
+| :--- | :--- |
+| **Live hosts in `10.10.10.0/24`** | `4` |
+| **File server IP address** | `10.10.10.12` |
+| **SMB listening port** | `445` |
+| **World-readable share name** | `public` |
+
+---
+
+## Key Takeaways & Remediation
+* **Disable Anonymous / Null Sessions:** Restrict guest and unauthenticated access to SMB shares (`restrict anonymous = 2` in Samba or disable Guest access in Windows Server).
+* **Enforce Least Privilege on Share ACLs:** Ensure sensitive or internal directories are never configured as world-readable (`Everyone` / anonymous read).
+* **Network Segmentation:** Isolate file servers (`files01`) and database servers (`db01`) behind firewall rules so only authorized hosts can reach port `445`.
