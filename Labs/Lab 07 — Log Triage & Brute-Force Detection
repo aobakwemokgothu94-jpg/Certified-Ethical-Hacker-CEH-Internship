@@ -1,0 +1,477 @@
+# Lab 07 — Log Triage & Brute-Force Detection
+
+**Platform:** TechBiz Security Academy  
+**Lab:** 08 — SOC: Log Triage & Brute-Force Detection  
+**Environment:** `root@techbiz-lab` — Simulated Practice Range  
+**Score:** 10/10  
+**Status:** COMPLETED
+
+---
+
+# 1. Lab Objective
+
+Work an authentication alert involving anomalous VPN authentication activity.
+
+The investigation required:
+
+- Listing available log files.
+- Opening and examining the authentication log.
+- Counting failed authentication attempts.
+- Identifying the attacking source IP address.
+- Finding the successful login that followed the failures.
+- Identifying the compromised account.
+- Determining the security control that could have prevented the compromise.
+- Recording the incident verdict using the supplied flag.
+
+# 2. Lab Environment
+
+The simulated SOC environment provided the following commands:
+
+| Command | Function |
+|---|---|
+| `logs` | List available files |
+| `cat <file>` | Read a file |
+| `grep <pattern> <file>` | Filter matching lines |
+| `count <pattern> <file>` | Count matching lines |
+| `help` | Display available commands |
+| `questions` | Display graded questions |
+| `answer q1 <value>` | Submit a graded answer |
+| `qhint q1` | Display a question hint |
+| `hint` | Display the next walkthrough step |
+| `reset` | Clear progress |
+
+# 3. Investigation — Step-by-Step Execution
+
+## Step 1: List available log files
+
+**Command executed:**
+
+```bash
+logs
+```
+
+**Terminal output:**
+
+```text
+Available files:
+
+auth.log
+incident.txt
+web.log
+```
+
+The authentication log was identified as the primary investigation source.
+
+**Objective:** List and open the authentication log.
+
+## Step 2: Read the authentication log
+
+**Command executed:**
+
+```bash
+cat auth.log
+```
+
+**Terminal output:**
+
+```text
+2026-08-26 02:11:04 vpn01 sshd[2201]: FAILED login for admin from 203.0.113.66
+
+2026-08-26 02:11:06 vpn01 sshd[2203]: FAILED login for administrator from 203.0.113.66
+
+2026-08-26 02:11:09 vpn01 sshd[2205]: FAILED login for root from 203.0.113.66
+
+... 43 further FAILED entries from 203.0.113.66 (02:11:09 - 02:38:52) ...
+
+2026-08-26 02:38:55 vpn01 sshd[2402]: FAILED login for r.malik from 203.0.113.66
+
+2026-08-26 02:39:01 vpn01 sshd[2404]: SUCCESS login for r.malik from 203.0.113.66
+
+2026-08-26 02:39:14 vpn01 sshd[2404]: session opened for user r.malik
+
+2026-08-26 02:41:33 vpn01 sudo[2418]: r.malik : COMMAND=/usr/bin/tar -czf /tmp/x.tgz /srv/finance
+
+2026-08-26 09:02:11 vpn01 sshd[3001]: SUCCESS login for a.khan from 10.10.20.14
+```
+
+**Investigation observations:**
+
+- Multiple failed login attempts originated from `203.0.113.66`.
+- The attempts targeted several accounts, including `admin`, `administrator`, and `root`.
+- The account `r.malik` also experienced a failed login.
+- A successful login for `r.malik` followed at `02:39:01`.
+- A session was opened for `r.malik` at `02:39:14`.
+- A sudo command subsequently archived `/srv/finance`.
+
+## Step 3: Initial filtering attempt
+
+The following command was attempted:
+
+```bash
+grep failed auth.logs
+```
+
+**Terminal output:**
+
+```text
+grep: auth.logs: No such file
+```
+
+The command used the incorrect filename `auth.logs`.
+
+The correct filename was:
+
+```text
+auth.log
+```
+
+The investigation continued using the correct filename and uppercase log patterns.
+
+## Step 4: Count failed authentication attempts
+
+**Command executed:**
+
+```bash
+count FAILED auth.log
+```
+
+**Terminal output:**
+
+```text
+47 matching lines
+```
+
+**Result:**
+
+There were 47 failed authentication attempts.
+
+**Objective completed:** Count the failed authentication attempts.
+
+## Step 5: Identify the attacking source IP
+
+**Command executed:**
+
+```bash
+grep 203.0.113.66 auth.log
+```
+
+**Terminal output:**
+
+```text
+2026-08-26 02:11:04 vpn01 sshd[2201]: FAILED login for admin from 203.0.113.66
+
+2026-08-26 02:11:06 vpn01 sshd[2203]: FAILED login for administrator from 203.0.113.66
+
+2026-08-26 02:11:09 vpn01 sshd[2205]: FAILED login for root from 203.0.113.66
+
+... 43 further FAILED entries from 203.0.113.66 (02:11:09 - 02:38:52) ...
+
+2026-08-26 02:38:55 vpn01 sshd[2402]: FAILED login for r.malik from 203.0.113.66
+
+2026-08-26 02:39:01 vpn01 sshd[2404]: SUCCESS login for r.malik from 203.0.113.66
+```
+
+**Identified attacking IP:**
+
+```text
+203.0.113.66
+```
+
+The same source IP was associated with the repeated failed authentication attempts and the eventual successful login.
+
+**Objective completed:** Identify the attacking source IP.
+
+## Step 6: Find successful authentication events
+
+**Command executed:**
+
+```bash
+grep SUCCESS auth.log
+```
+
+**Terminal output:**
+
+```text
+2026-08-26 02:39:01 vpn01 sshd[2404]: SUCCESS login for r.malik from 203.0.113.66
+
+2026-08-26 09:02:11 vpn01 sshd[3001]: SUCCESS login for a.khan from 10.10.20.14
+```
+
+**Investigation result:**
+
+The relevant successful authentication event was:
+
+```text
+2026-08-26 02:39:01 vpn01 sshd[2404]: SUCCESS login for r.malik from 203.0.113.66
+```
+
+The login occurred after the repeated failed attempts from the same source IP.
+
+**Compromised account:**
+
+```text
+r.malik
+```
+
+**Objective completed:** Find the successful login that followed.
+
+## Step 7: Filter failed authentication events
+
+**Command executed:**
+
+```bash
+grep FAILED auth.log
+```
+
+**Terminal output:**
+
+```text
+2026-08-26 02:11:04 vpn01 sshd[2201]: FAILED login for admin from 203.0.113.66
+
+2026-08-26 02:11:06 vpn01 sshd[2203]: FAILED login for administrator from 203.0.113.66
+
+2026-08-26 02:11:09 vpn01 sshd[2205]: FAILED login for root from 203.0.113.66
+
+... 43 further FAILED entries from 203.0.113.66 (02:11:09 - 02:38:52) ...
+
+2026-08-26 02:38:55 vpn01 sshd[2402]: FAILED login for r.malik from 203.0.113.66
+```
+
+This confirmed the repeated failed authentication activity and the targeting of the compromised account.
+
+**Objective completed:** Identify the attacking source IP.
+
+# 4. Incident Notes Investigation
+
+## Step 8: Read incident.txt
+
+**Command executed:**
+
+```bash
+cat incident.txt
+```
+
+**Terminal output:**
+
+```text
+SOC incident notes - INC-2026-0826
+
+----------------------------------
+
+Password spray followed by a successful authentication.
+
+Account r.malik confirmed compromised. No MFA on the VPN group.
+
+TBS{brute_force_then_success}
+```
+
+**Findings:**
+
+- Incident reference: `INC-2026-0826`
+- Attack type: Password spraying followed by successful authentication.
+- Confirmed compromised account: `r.malik`
+- Missing security control: MFA on the VPN group.
+- Incident flag: `TBS{brute_force_then_success}`
+
+The incident notes confirmed the compromise and supplied the final verdict flag.
+
+# 5. Graded Questions and Answers
+
+All five graded questions were answered correctly.
+
+| Question | Question description | Submitted answer | Result |
+|---|---|---|---|
+| Q1 | How many failed logins came from the attacking IP? | `47` | CORRECT |
+| Q2 | What is the attacking source IP address? | `203.0.113.66` | CORRECT |
+| Q3 | Which account was ultimately compromised? | `r.malik` | CORRECT |
+| Q4 | Which control would have stopped this outright? | `mfa` | CORRECT |
+| Q5 | Submit the flag from the incident notes file. | `TBS{brute_force_then_success}` | CORRECT |
+
+## Exact answer reference
+
+```text
+Q1: 47
+
+Q2: 203.0.113.66
+
+Q3: r.malik
+
+Q4: mfa
+
+Q5: TBS{brute_force_then_success}
+```
+
+# 6. Incident Verdict
+
+The authentication logs showed a password-spraying attack against the VPN concentrator.
+
+The activity originated from:
+
+```text
+203.0.113.66
+```
+
+There were:
+
+```text
+47 failed authentication attempts
+```
+
+The attacker eventually authenticated successfully using:
+
+```text
+r.malik
+```
+
+The successful login occurred at:
+
+```text
+2026-08-26 02:39:01
+```
+
+The subsequent session opened at:
+
+```text
+2026-08-26 02:39:14
+```
+
+A sudo command was then recorded:
+
+```text
+/usr/bin/tar -czf /tmp/x.tgz /srv/finance
+```
+
+The incident notes confirmed that the VPN group did not have MFA enabled.
+
+**Verdict:** The evidence supports a password-spraying attack followed by successful account compromise. MFA was the missing preventive control identified by the lab.
+
+# 7. Security Controls and Lessons
+
+The investigation demonstrates the importance of:
+
+1. **Multi-factor authentication (MFA):** Require MFA for VPN access to reduce the risk of account compromise through password attacks.
+2. **Authentication monitoring:** Monitor repeated failed login attempts and unusual authentication patterns.
+3. **Source IP investigation:** Correlate authentication events by source IP address.
+4. **Account monitoring:** Investigate accounts that experience repeated failures followed by successful authentication.
+5. **Privilege monitoring:** Review sudo activity following suspicious authentication events.
+6. **Incident documentation:** Preserve timestamps, source addresses, affected accounts, and relevant commands.
+
+# 8. Final Lab Verification
+
+The terminal displayed:
+
+```text
+[+] Objective complete — List and open the authentication log
+
+[+] Objective complete — Count the failed authentication attempts
+
+[+] Objective complete — Find the successful login that followed
+
+[+] Objective complete — Identify the attacking source IP
+
+[+] Objective complete — Record your verdict
+
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+
+Next lab unlocked: SOC: Phishing Email Analysis
+```
+
+**Final score: 10/10**
+
+**Lab status: COMPLETED**
+
+**Next unlocked lab:** SOC: Phishing Email Analysis
+
+---
+
+# 9. Command Reference — Complete Lab Commands
+
+The following is the command sequence used during the investigation, including the initial incorrect filename attempt.
+
+```bash
+# List available files
+logs
+
+# Read authentication logs
+cat auth.log
+
+# Initial incorrect filename attempt
+grep failed auth.logs
+
+# Count failed authentication attempts
+count FAILED auth.log
+
+# Identify source IP activity
+grep 203.0.113.66 auth.log
+
+# Find successful authentication
+grep SUCCESS auth.log
+
+# Filter failed authentication
+grep FAILED auth.log
+
+# Read incident notes
+cat incident.txt
+```
+
+# 10. Previews
+
+## Preview 1 — Available log files
+
+```text
+auth.log
+incident.txt
+web.log
+```
+
+## Preview 2 — Failed authentication count
+
+```text
+47 matching lines
+```
+
+## Preview 3 — Attacking source IP
+
+```text
+203.0.113.66
+```
+
+## Preview 4 — Successful login
+
+```text
+2026-08-26 02:39:01
+
+SUCCESS login for r.malik from 203.0.113.66
+```
+
+## Preview 5 — Compromised account
+
+```text
+r.malik
+```
+
+## Preview 6 — Incident flag
+
+```text
+TBS{brute_force_then_success}
+```
+
+## Preview 7 — Final assessment
+
+```text
+Score: 10 / 10
+
+All objectives completed.
+All five questions correct.
+
+LAB COMPLETE
+```
+
+---
+
+**Documentation status:** Complete  
+**Evidence basis:** User-provided terminal transcript and graded results  
+**Unsupported activities:** None claimed  
+**Final result:** 10/10
