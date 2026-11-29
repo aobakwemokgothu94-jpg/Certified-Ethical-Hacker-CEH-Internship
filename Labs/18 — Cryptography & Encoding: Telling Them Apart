@@ -1,0 +1,405 @@
+# Lab 18 — Cryptography & Encoding: Telling Them Apart
+
+**Platform:** TechBiz Security Academy  
+**Category:** Cryptography & Encoding  
+**Environment:** `root@techbiz-lab` — simulated practice range  
+**Score:** 11/11  
+**Status:** Completed  
+**Flag:** `TBS{encoding_is_not_encryption}`  
+**Next step:** Continue to the next available Academy lab.
+
+---
+
+## 1. Lab Overview
+
+This lab explored the differences between encoding, hashing and encryption.
+
+The main objective was to identify several sample strings, determine which transformation had been applied, and use the appropriate method to decode or analyse them.
+
+The lab covered:
+
+- Base64 encoding
+- Hexadecimal encoding
+- ROT13 / Caesar cipher
+- MD5 hashing
+- Hash identification
+- The distinction between encoding, hashing and encryption
+
+The central security lesson was:
+
+**Encoding is not encryption. Hashing is not encryption either.**
+
+Confusing these concepts can lead to serious security mistakes, especially when developers assume that encoded information is confidential.
+
+## 2. Listing the Sample Strings
+
+**Command:**
+
+```bash
+samples
+```
+
+**Output:**
+
+```text
+SAMPLE STRINGS
+----------------------------------------------------------
+VGVjaEJpeg==
+5442537b656e636f64696e675f69735f6e6f745f656e6372797074696f6e7d
+Grpu Ovm Frphevgl
+5f4dcc3b5aa765d61d8327deb882cf99
+
+Work out what each one IS before trying to decode it.
+
+[+] Objective complete — List the sample strings
+```
+
+Four strings were provided for analysis.
+
+| Sample | Initial observation |
+|---|---|
+| `VGVjaEJpeg==` | Base64-style string with padding |
+| `5442537b656e636f64696e675f69735f6e6f745f656e6372797074696f6e7d` | Hexadecimal characters |
+| `Grpu Ovm Frphevgl` | Caesar cipher / ROT13 candidate |
+| `5f4dcc3b5aa765d61d8327deb882cf99` | 32-character hexadecimal hash candidate |
+
+## 3. Base64 Identification and Decoding
+
+### Initial identification attempt
+
+```bash
+identify <string>
+```
+
+**Output:**
+
+```text
+Usage: identify <string> (paste one from samples)
+```
+
+The command required an actual sample string rather than the placeholder.
+
+### Correct identification command
+
+```bash
+identify VGVjaEJpeg==
+```
+
+**Output:**
+
+```text
+Base64 — ends with = padding, alphabet A-Za-z0-9+/. ENCODING, not encryption: reversible by anyone, no key involved.
+```
+
+### Decode command
+
+```bash
+decode VGVjaEJpeg==
+```
+
+**Output:**
+
+```text
+Detected : Base64
+Decoded  : TechBiz
+
+[+] Objective complete — Identify and decode the Base64 string
+```
+
+**Result:** `VGVjaEJpeg==` decoded to `TechBiz`.
+
+**Security explanation:** Base64 is an encoding format. It transforms data into a representation suitable for handling or transport. It does not use a secret key and does not provide confidentiality.
+
+Anyone who can access the encoded string can decode it.
+
+## 4. Hexadecimal Identification and Decoding
+
+### Identify the hexadecimal sample
+
+```bash
+identify 5442537b656e636f64696e675f69735f6e6f745f656e6372797074696f6e7d
+```
+
+**Output:**
+
+```text
+Hexadecimal — only 0-9 and a-f, even length. ENCODING: each byte written as two characters.
+```
+
+### Decode the hexadecimal sample
+
+```bash
+decode 5442537b656e636f64696e675f69735f6e6f745f656e6372797074696f6e7d
+```
+
+**Output:**
+
+```text
+Detected : Hexadecimal
+Decoded  : TBS{encoding_is_not_encryption}
+
+[+] Objective complete — Identify and decode the hex string
+```
+
+**Recovered flag:**
+
+```text
+TBS{encoding_is_not_encryption}
+```
+
+The flag was submitted through graded question q5 and accepted.
+
+**Security explanation:** Hexadecimal represents each byte using two hexadecimal characters. It is a representation of data, not a security mechanism. It does not conceal information from someone who knows how to decode it.
+
+## 5. ROT13 — Caesar Cipher
+
+### Initial identification and decoding attempts
+
+```bash
+identify "Grpu Ovm Frphevgl"
+```
+
+**Output:**
+
+```text
+Usage: identify <string> (paste one from samples)
+```
+
+The quoted input was not accepted by the lab's command parser.
+
+A similar attempt was made with:
+
+```bash
+decode "Grpu Ovm Frphevgl"
+```
+
+**Output:**
+
+```text
+Usage: decode <string> (paste one from samples)
+```
+
+Both attempts failed because the lab expected the sample to be supplied directly to its supported command.
+
+### Correct ROT13 command
+
+```bash
+rot13 Grpu Ovm Frphevgl
+```
+
+**Output:**
+
+```text
+ROT13 : Tech Biz Security
+
+>> A Caesar cipher has no key worth the name — 25 shifts is all there is.
+
+[+] Objective complete — Break the Caesar cipher
+```
+
+**Decoded text:**
+
+```text
+Tech Biz Security
+```
+
+**Explanation:** ROT13 shifts each letter 13 positions through the alphabet. Applying ROT13 a second time restores the original text.
+
+It is a simple substitution transformation, not secure encryption.
+
+## 6. Hash Identification
+
+### Identify the hash
+
+```bash
+identify 5f4dcc3b5aa765d61d8327deb882cf99
+```
+
+**Output:**
+
+```text
+MD5 hash — 32 hex characters. A HASH: one-way. It cannot be decoded, only guessed against a wordlist.
+
+[+] Objective complete — Identify the hash (and see why it will not decode)
+```
+
+### Run hash identification
+
+```bash
+hashid 5f4dcc3b5aa765d61d8327deb882cf99
+```
+
+**Output:**
+
+```text
+Most likely: MD5 (32 hex characters)
+
+hashcat mode: 0
+
+>> A hash cannot be reversed. It is cracked by hashing guesses until one matches.
+```
+
+**Finding:** The lab identified the sample as a likely MD5 hash and supplied Hashcat mode `0`.
+
+**Security explanation:** Hashing is designed to be a one-way operation. A hash is not decoded back into its original input. Instead, a candidate input can be hashed and compared with the stored hash. This is the principle behind wordlist-based password cracking.
+
+The supplied transcript shows identification of the hash, not an actual cracking operation.
+
+## 7. Encoding vs Hashing vs Encryption
+
+### Command
+
+```bash
+concept
+```
+
+**Output:**
+
+```text
+ENCODING vs HASHING vs ENCRYPTION
+----------------------------------------------------------
+
+ENCODING  — Base64, hex, URL-encoding. Purpose: safe transport. No key.
+            Reversible by anyone. Provides ZERO confidentiality.
+
+HASHING   — MD5, SHA-256, bcrypt. Purpose: integrity and password storage.
+            One-way. Cannot be decoded, only guessed.
+
+ENCRYPTION— AES, RSA. Purpose: confidentiality. Requires a key.
+            Reversible ONLY with the key.
+
+If someone says data is "encrypted in Base64", it is not protected at all.
+
+[+] Objective complete — Record the encoding vs encryption distinction
+```
+
+### Comparison
+
+| Property | Encoding | Hashing | Encryption |
+|---|---|---|---|
+| Examples from the lab | Base64, hex, URL-encoding | MD5, SHA-256, bcrypt | AES, RSA |
+| Main purpose | Data representation and transport | Integrity and password storage | Confidentiality |
+| Key required | No | No secret key for ordinary hashing | Yes |
+| Reversible | Yes, by decoding | No direct reversal | Yes, with the required key |
+| Provides confidentiality | No | Not by itself | Yes, when correctly implemented |
+
+**Important security lesson:** Base64 and hexadecimal should never be used as substitutes for encryption. Hashing should not be described as encryption, and encrypted information should be handled with the correct key-management practices.
+
+## 8. Additional Commands and Troubleshooting
+
+### Unsupported filesystem command
+
+```bash
+ls -la
+```
+
+**Output:**
+
+```text
+Not available in this lab.
+```
+
+This was an unsupported command in the simulated environment. The lab supplied its own command interface.
+
+### Help command
+
+```bash
+help
+```
+
+**Output:**
+
+```text
+COMMANDS
+──────────────────────────────────────────────────────────
+
+samples                     the strings to analyse
+identify <string>           what am I looking at
+decode <string> / rot13 <string>
+hashid <hash> / concept
+
+questions                   graded question list
+answer <id> <value>         submit an answer
+qhint <id>                  clue for one question
+objectives / hint / clear / reset / banner
+```
+
+The help output confirmed the available commands and the correct syntax for the lab.
+
+## 9. Graded Questions and Accepted Answers
+
+| Question | Question | Accepted answer |
+|---|---|---|
+| q1 | Is Base64 encryption? | `no` |
+| q2 | What does the Base64 sample decode to? | `techbiz` |
+| q3 | How many places does ROT13 shift each letter? | `13` |
+| q4 | Why can a hash not be decoded back? | `one way` |
+| q5 | Submit the flag revealed by decoding the hex sample. | `TBS{encoding_is_not_encryption}` |
+
+### Answer corrections
+
+- **q1:** An initial submission was incorrect. The accepted answer was `no`.
+- **q2:** The accepted answer was `techbiz`.
+- **q3:** The accepted answer was `13`.
+- **q4:** The accepted answer was `one way`.
+- **q5:** The decoded hexadecimal flag was accepted.
+
+The final lab result confirms that all five graded questions were answered correctly.
+
+## 10. Objectives Completed
+
+- [x] List the sample strings.
+- [x] Identify and decode the Base64 string.
+- [x] Identify and decode the hex string.
+- [x] Break the Caesar cipher.
+- [x] Identify the hash and understand why it will not decode.
+- [x] Record the encoding vs encryption distinction.
+
+## 11. Quick Reference
+
+| Command | Purpose |
+|---|---|
+| `samples` | List the sample strings |
+| `identify <string>` | Identify the type of string |
+| `decode <string>` | Decode supported encodings |
+| `rot13 <string>` | Apply ROT13 |
+| `hashid <hash>` | Identify a likely hash algorithm |
+| `concept` | Display encoding, hashing and encryption differences |
+| `questions` | Display graded questions |
+| `answer <id> <value>` | Submit an answer |
+| `qhint <id>` | Request a question hint |
+| `objectives` | Display objectives |
+| `help` | Display supported commands |
+
+## 12. Final Verification
+
+```text
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+11 / 11
+
+Recovered flag:
+TBS{encoding_is_not_encryption}
+```
+
+**Final status:** Successfully completed Lab 18 with a score of 11/11.
+
+**Flag:** `TBS{encoding_is_not_encryption}`
+
+---
+
+## 13. Evidence and Scope Notes
+
+This README is based on the supplied TechBiz Security Academy practice-range transcript.
+
+The following distinctions are preserved:
+
+- Base64 and hexadecimal samples were identified and decoded.
+- The ROT13 sample was transformed into `Tech Biz Security`.
+- The MD5 sample was identified, but no hash-cracking result was supplied.
+- The `ls -la` command was unavailable in the simulated lab.
+- The initial `identify` and `decode` attempts using quoted or placeholder input returned usage instructions.
+- The `concept` command provided the lab's explanation of encoding, hashing and encryption.
+
+No external cracking, exploitation or filesystem activity is claimed.
