@@ -1,0 +1,355 @@
+# Packet Analysis: Reading Traffic Like an Analyst
+**TechBiz Security Academy — Lab 16 · Packet Analysis**
+
+**Result:** 11/11  
+**Status:** Completed  
+**Flag:** `TBS{cleartext_protocols_leak}`  
+**Next lab unlocked:** OSINT: Mapping a Target Before You Touch It
+
+---
+
+## 1. Lab overview
+
+The objective was to analyse a network capture from an incident, identify how credentials were leaked, inspect HTTP and FTP traffic, follow a TCP stream, and detect suspicious DNS beaconing.
+
+The lab used the simulated and legal TechBiz Security Academy practice range.
+
+**Evidence file:** `capture.pcap`
+
+### Objectives
+
+1. Open the capture and read the summary.
+2. Review the protocol breakdown.
+3. Filter the HTTP traffic.
+4. Follow the stream carrying the login.
+5. Recover the cleartext credentials.
+6. Spot the suspicious DNS activity.
+
+## 2. Open the capture and review its summary
+
+**Command:**
+```bash
+pcap
+```
+
+**Output:**
+```text
+CAPTURE SUMMARY
+----------------------------------------------------------
+
+File     : capture.pcap
+
+Packets  : 18,432
+
+Duration : 00:22:14
+
+Start    : 2026-08-26 02:38:11
+
+[+] Objective complete — Open the capture and read the summary
+```
+
+**Evidence recorded:**
+
+| Field | Value |
+|---|---|
+| Capture file | `capture.pcap` |
+| Packet count | 18,432 |
+| Duration | 00:22:14 |
+| Start time | 2026-08-26 02:38:11 |
+
+## 3. Review the protocol breakdown
+
+**Command:**
+```bash
+protocols
+```
+
+**Output:**
+```text
+PROTOCOL HIERARCHY
+
+TCP    12,881  (69.9%)
+
+DNS     2,904  (15.8%)
+
+HTTP    1,702   (9.2%)
+
+FTP       604   (3.3%)
+
+ICMP      341   (1.8%)
+
+[+] Objective complete — Review the protocol breakdown
+```
+
+**Finding:** TCP accounted for most of the captured traffic, followed by DNS, HTTP, FTP and ICMP.
+
+| Protocol | Packets | Percentage |
+|---|---:|---:|
+| TCP | 12,881 | 69.9% |
+| DNS | 2,904 | 15.8% |
+| HTTP | 1,702 | 9.2% |
+| FTP | 604 | 3.3% |
+| ICMP | 341 | 1.8% |
+
+## 4. Filter HTTP traffic
+
+**Command:**
+```bash
+filter http
+```
+
+**Output:**
+```text
+GET /login.php HTTP/1.1   10.10.20.14 -> 10.10.10.5
+
+POST /login.php HTTP/1.1  10.10.20.14 -> 10.10.10.5   (302)
+
+GET /dashboard.php HTTP/1.1  10.10.20.14 -> 10.10.10.5
+
+[+] Objective complete — Filter the HTTP traffic
+```
+
+**Finding:** The HTTP filter displayed a login page request, a POST request to the login endpoint with a 302 response, and a subsequent dashboard request.
+
+## 5. Follow the TCP stream carrying the login
+
+The first stream attempt used an incorrect stream number.
+
+**Command:**
+```bash
+follow 1
+```
+
+**Output:**
+```text
+Usage: follow <n>    try:  follow 2
+```
+
+The suggested stream number was then used.
+
+**Command:**
+```bash
+follow 2
+```
+
+**Output:**
+```text
+TCP STREAM 2
+----------------------------------------------------------
+
+220 files01 FTP server ready
+
+USER r.malik
+
+331 Password required
+
+PASS Summer2024!
+
+230 Login successful
+
+STOR payroll_2026.csv
+
+226 Transfer complete
+
+# note left on the server: TBS{cleartext_protocols_leak}
+
+[+] Objective complete — Follow the stream carrying the login
+```
+
+**Findings:**
+- FTP server: `files01`
+- Username: `r.malik`
+- Password transmitted in cleartext: `Summer2024!`
+- File transferred: `payroll_2026.csv`
+- Transfer response: `226 Transfer complete`
+
+The stream shows the FTP login and a successful file transfer. The credentials were readable because FTP transmitted them in plaintext.
+
+**Graded question q5:** Submit the flag found in the followed stream.
+
+**Submitted answer:** `TBS{cleartext_protocols_leak}`  
+**Result:** Correct
+
+## 6. Recover cleartext credentials
+
+**Command:**
+```bash
+CREDS
+```
+
+**Output:**
+```text
+FTP  10.10.20.14 -> 10.10.10.12   user: r.malik   pass: Summer2024!
+
+>> FTP transmits credentials in plaintext. Anyone on-path can read them.
+```
+
+**Recovered credentials:**
+
+| Field | Value |
+|---|---|
+| Protocol | FTP |
+| Source | `10.10.20.14` |
+| Destination | `10.10.10.12` |
+| Username | `r.malik` |
+| Password | `Summer2024!` |
+
+**Graded question q1:** Which cleartext protocol leaked the password?
+
+**Submitted answer:** `ftp`  
+**Result:** Correct
+
+**Graded question q2:** What password was captured in cleartext?
+
+**Submitted answer:** `Summer2024!`  
+**Result:** Correct
+
+**Graded question q4:** Which single change would have prevented the credential leak?
+
+**Submitted answer:** `encryption`  
+**Result:** Correct
+
+**Finding:** The credentials were exposed because FTP transmitted the login information without encryption. Encrypting the connection would prevent passive network observers from reading the credentials in plaintext.
+
+## 7. Detect suspicious DNS activity
+
+**Command:**
+```bash
+FILTER DNS
+```
+
+**Output:**
+```text
+A?  update-cdn-node.net   (every 60s, 214 queries)
+
+A?  www.techbiz-sec.com
+
+A?  ntp.ubuntu.com
+
+>> A domain queried on a fixed interval is classic C2 beaconing.
+
+[+] Objective complete — Spot the suspicious DNS activity
+```
+
+**Finding:** The domain `update-cdn-node.net` was queried every 60 seconds, with 214 queries recorded. The fixed interval was identified by the lab as suspicious DNS beaconing associated with command-and-control activity.
+
+**Graded question q3:** Which domain is the beaconing going to?
+
+**Submitted answer:** `update-cdn-node.net`  
+**Result:** Correct
+
+## 8. Graded questions and answers
+
+| Question | Submitted answer | Result |
+|---|---|---|
+| q1 — Cleartext protocol leaking the password | `ftp` | Correct |
+| q2 — Password captured in cleartext | `Summer2024!` | Correct |
+| q3 — DNS beaconing domain | `update-cdn-node.net` | Correct |
+| q4 — Single change to prevent credential leakage | `encryption` | Correct |
+| q5 — Flag from followed stream | `TBS{cleartext_protocols_leak}` | Correct |
+
+**Score: 11/11**
+
+## 9. Quick reference
+
+| Command | Purpose |
+|---|---|
+| `help` | Display available commands |
+| `pcap` | Display the capture summary |
+| `protocols` | Show the protocol breakdown |
+| `filter <expr>` | Filter traffic, for example `filter http` or `filter ftp` |
+| `follow <n>` | Follow a TCP stream |
+| `creds` | Scan for cleartext credentials |
+| `questions` | Display graded questions |
+| `answer <id> <value>` | Submit a graded answer |
+| `qhint <id>` | Request a question hint |
+| `hint` | Display the next walkthrough step |
+| `reset` | Clear progress |
+
+## 10. Previews and key findings
+
+### Preview 1 — Protocol hierarchy
+
+```text
+TCP    12,881  (69.9%)
+DNS     2,904  (15.8%)
+HTTP    1,702   (9.2%)
+FTP       604   (3.3%)
+ICMP      341   (1.8%)
+```
+
+### Preview 2 — Cleartext FTP credentials
+
+```text
+USER r.malik
+PASS Summer2024!
+230 Login successful
+```
+
+### Preview 3 — Transferred file
+
+```text
+STOR payroll_2026.csv
+226 Transfer complete
+```
+
+### Preview 4 — DNS beaconing
+
+```text
+update-cdn-node.net
+Every 60 seconds
+214 queries
+```
+
+### Preview 5 — Incident analysis workflow
+
+```text
+Open capture
+    |
+    v
+Review protocol breakdown
+    |
+    v
+Filter HTTP traffic
+    |
+    v
+Follow TCP stream
+    |
+    v
+Recover cleartext credentials
+    |
+    v
+Inspect suspicious DNS queries
+    |
+    v
+Record findings and flag
+```
+
+## 11. Security lessons
+
+1. **Use encrypted protocols:** FTP exposes usernames and passwords to anyone able to observe the traffic. Use encrypted alternatives such as SFTP or FTPS.
+2. **Inspect TCP streams:** Following a stream can reveal the sequence of application-level communication, including login attempts and file transfers.
+3. **Monitor DNS behaviour:** Repeated queries to the same unusual domain at fixed intervals can indicate beaconing.
+4. **Review protocol distribution:** Protocol breakdowns help analysts identify which traffic types deserve closer inspection.
+5. **Preserve evidence:** Keep the original packet capture available so findings can be checked and reproduced.
+
+## 12. Final completion evidence
+
+The lab confirmed that all six objectives were completed and all five graded questions were answered.
+
+```text
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+
+Next lab unlocked: OSINT: Mapping a Target Before You Touch It
+```
+
+**Final result:** 11/11
+
+**Completion flag:**
+```text
+TBS{cleartext_protocols_leak}
+```
+
+**Next lab:** [OSINT: Mapping a Target Before You Touch It](https://academy.techbiz-sec.com/labs/)
