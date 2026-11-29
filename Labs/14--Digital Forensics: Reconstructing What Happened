@@ -1,0 +1,353 @@
+# Digital Forensics: Reconstructing What Happened
+**TechBiz Security Academy — Lab 13 · Digital Forensics**
+
+**Result:** 10/10  
+**Status:** Completed  
+**Flag:** `TBS{deleted_is_not_gone}`  
+**Next lab unlocked:** Linux Privilege Escalation: From User to Root
+
+---
+
+## 1. Lab overview
+
+A disk image from a compromised host was provided as evidence. The objective was to verify its integrity, identify deleted files, recover a deleted archive and reconstruct the sequence of events using an artefact timeline.
+
+The lab used the simulated and legal TechBiz Security Academy practice range.
+
+### Objectives
+
+1. Review the evidence details.
+2. Verify the acquisition hash.
+3. List files, including deleted entries.
+4. Recover the deleted file.
+5. Build the artefact timeline.
+
+## 2. Review the evidence details
+
+**Command:**
+```bash
+image
+```
+
+**Output:**
+```text
+EVIDENCE
+----------------------------------------------------------
+Image    : files01.dd
+Size     : 64 GB
+Acquired : 2026-08-26 11:04 UTC
+Examiner : SOC-2
+SHA256   : 9f2c...a11e
+
+[+] Objective complete — Review the evidence details
+```
+
+**Evidence recorded:**
+
+| Field | Value |
+|---|---|
+| Image | `files01.dd` |
+| Size | 64 GB |
+| Acquisition time | 2026-08-26 11:04 UTC |
+| Examiner | SOC-2 |
+| Recorded SHA-256 | `9f2c...a11e` |
+
+The evidence details established the image identity, acquisition time and recorded hash before analysis.
+
+## 3. Verify the acquisition hash
+
+**Command:**
+```bash
+verify
+```
+
+**Output:**
+```text
+Recomputing hash over files01.dd ...
+
+Acquisition : 9f2c...a11e
+Recomputed  : 9f2c...a11e
+
+[+] MATCH — evidence integrity intact.
+
+>> Always hash before analysis, or the evidence is challengeable.
+
+[+] Objective complete — Verify the acquisition hash
+```
+
+**Finding:** The acquisition hash and recomputed hash matched.
+
+**Graded question q1:** Does the acquisition hash match the image?
+
+**Submitted answer:** `yes`  
+**Result:** Correct
+
+**Graded question q4:** Why must you hash the image before analysis?
+
+**Submitted answer:** `integrity`  
+**Result:** Correct
+
+Hash verification provides evidence that the image matches its recorded acquisition hash. This supports evidence integrity during examination.
+
+## 4. List files, including deleted entries
+
+**Command:**
+```bash
+fls
+```
+
+**Output:**
+```text
+  notes.txt
+
+  svc.exe
+
+* x.tgz
+
+  prefetch.db
+
+>> Entries marked * are deleted but still recoverable.
+
+[+] Objective complete — List files including deleted entries
+```
+
+The listing identified four entries:
+
+| Entry | Status |
+|---|---|
+| `notes.txt` | Listed |
+| `svc.exe` | Listed |
+| `x.tgz` | Deleted; recoverable |
+| `prefetch.db` | Listed |
+
+**Graded question q2:** What is the filename of the deleted archive?
+
+**Submitted answer:** `x.tgz`  
+**Result:** Correct
+
+The asterisk identified `x.tgz` as deleted but still recoverable.
+
+## 5. Recover the deleted archive
+
+**Command:**
+```bash
+recover x.tgz
+```
+
+**Output:**
+```text
+Carving x.tgz from unallocated space ...
+
+[+] Recovered successfully.
+
+Recovered archive listing:
+
+/srv/finance/payroll_2026.csv
+
+/srv/finance/vendors.csv
+
+Persistence artefact: HKCU\...\Run\WinUpdateSvc
+
+TBS{deleted_is_not_gone}
+
+[+] Objective complete — Recover the deleted file
+```
+
+**Recovered archive contents:**
+- `/srv/finance/payroll_2026.csv`
+- `/srv/finance/vendors.csv`
+
+**Persistence artefact:**
+```text
+HKCU\...\Run\WinUpdateSvc
+```
+
+**Graded question q5:** Submit the flag recovered from the deleted file.
+
+**Submitted answer:** `TBS{deleted_is_not_gone}`  
+**Result:** Correct
+
+**Graded question q3:** Which registry-style key gave the malware persistence?
+
+**Submitted answer:** `run`  
+**Result:** Correct
+
+**Finding:** The recovered archive contained two finance-related CSV paths. The recovered output also identified a Windows Run registry-style persistence artefact named `WinUpdateSvc`.
+
+The lab output confirms recovery of the archive and its displayed listing. It does not provide the contents of the two CSV files.
+
+## 6. Build the artefact timeline
+
+**Command:**
+```bash
+timeline
+```
+
+**Output:**
+```text
+ARTEFACT TIMELINE
+----------------------------------------------------------
+
+02:41  x.tgz created in /tmp (finance data staged)
+
+02:45  svc.exe written to disk
+
+02:45  Run key WinUpdateSvc created (persistence)
+
+02:52  Outbound transfer begins
+
+03:14  x.tgz deleted — but the blocks were never overwritten
+
+11:04  Image acquired, hash recorded
+
+[+] Objective complete — Build the artefact timeline
+```
+
+### Reconstructed sequence
+
+| Time | Event |
+|---|---|
+| 02:41 | `x.tgz` created in `/tmp`; finance data staged |
+| 02:45 | `svc.exe` written to disk |
+| 02:45 | Run key `WinUpdateSvc` created for persistence |
+| 02:52 | Outbound transfer begins |
+| 03:14 | `x.tgz` deleted; blocks not overwritten |
+| 11:04 | Evidence image acquired and hash recorded |
+
+**Interpretation:** The timeline shows finance data being staged in an archive, an executable being written, a persistence key being created, an outbound transfer beginning and the archive subsequently being deleted. The archive remained recoverable because its blocks had not been overwritten.
+
+The supplied timeline does not independently identify the initial access method or establish the exact contents and destination of the outbound transfer.
+
+## 7. Graded questions and answers
+
+| Question | Submitted answer | Result |
+|---|---|---|
+| q1 — Does the acquisition hash match the image? | `yes` | Correct |
+| q2 — Filename of the deleted archive | `x.tgz` | Correct |
+| q3 — Registry-style persistence key | `run` | Correct |
+| q4 — Why hash the image before analysis? | `integrity` | Correct |
+| q5 — Flag recovered from the deleted file | `TBS{deleted_is_not_gone}` | Correct |
+
+**Score: 10/10**
+
+## 8. Quick reference
+
+| Command | Purpose |
+|---|---|
+| `help` | Display the command list |
+| `image` | Display evidence details |
+| `verify` | Recompute and compare the acquisition hash |
+| `fls` | List files, including deleted entries |
+| `icat <file>` | Read a file |
+| `recover <file>` | Recover a deleted file |
+| `timeline` | Build the artefact timeline |
+| `questions` | Display graded questions |
+| `answer q1 <value>` | Submit a graded answer |
+| `qhint q1` | Request a clue |
+| `hint` | Display the next walkthrough step |
+| `reset` | Clear lab progress |
+
+**Note:** The `icat <file>` command was listed in the lab instructions, but no `icat` command execution or output was supplied in this transcript.
+
+## 9. Forensic principles covered
+
+### Evidence integrity
+
+Hash the evidence before analysis and compare it with the recorded acquisition hash. A matching result supports the integrity of the evidence image.
+
+### Deleted data recovery
+
+Deleting a file does not necessarily erase its underlying data immediately. If the storage blocks have not been overwritten, recovery may still be possible.
+
+### Artefact timeline reconstruction
+
+Filesystem and system artefacts can be placed in chronological order to help reconstruct activity on a compromised host.
+
+### Order of volatility and chain of custody
+
+The lab explains that memory disappears on reboot while disk evidence persists. Collection should therefore consider order of volatility, with records of what was collected and when.
+
+Chain of custody and hashing help establish whether evidence remains reliable and can be checked by another examiner.
+
+## 10. Previews and key findings
+
+### Preview 1 — Evidence integrity
+
+```text
+Acquisition : 9f2c...a11e
+Recomputed  : 9f2c...a11e
+
+MATCH — evidence integrity intact
+```
+
+### Preview 2 — Deleted archive recovery
+
+```text
+x.tgz
+  |
+  +-- /srv/finance/payroll_2026.csv
+  |
+  +-- /srv/finance/vendors.csv
+```
+
+### Preview 3 — Persistence artefact
+
+```text
+HKCU\...\Run\WinUpdateSvc
+```
+
+### Preview 4 — Incident timeline
+
+```text
+02:41  Finance archive created
+02:45  svc.exe written
+02:45  Run key created
+02:52  Outbound transfer begins
+03:14  Archive deleted
+11:04  Evidence image acquired
+```
+
+### Preview 5 — Forensic workflow
+
+```text
+Review evidence details
+        |
+        v
+Verify acquisition hash
+        |
+        v
+List files and deleted entries
+        |
+        v
+Recover deleted archive
+        |
+        v
+Inspect recovered artefacts
+        |
+        v
+Build chronological timeline
+        |
+        v
+Report evidence-supported findings
+```
+
+## 11. Final completion evidence
+
+The lab confirmed that all five objectives were completed and all graded questions were answered.
+
+```text
+████ LAB COMPLETE ████
+
+All objectives met and all questions answered.
+
+Next lab unlocked: Linux Privilege Escalation: From User to Root
+```
+
+**Final result:** 10/10
+
+**Completion flag:**
+```text
+TBS{deleted_is_not_gone}
+```
+
+**Next lab:** [Linux Privilege Escalation: From User to Root](https://academy.techbiz-sec.com/labs/linux-privesc)
