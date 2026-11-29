@@ -1,0 +1,215 @@
+# Cross-Site Scripting (XSS): Filters & Bypasses
+
+## TechBiz Security Academy — Cybersecurity Internship
+
+**Lab:** 05 — Cross-Site Scripting: Filters & Bypasses  
+**Environment:** TechBiz Security Academy Practice Range  
+**Status:** Successfully Completed  
+**Score:** 9/9  
+**Next Lab Unlocked:** Password Cracking: Hashes and Wordlists
+
+---
+
+## 1. Lab Overview
+
+This practical exercise explored Cross-Site Scripting (XSS), focusing on three different input fields with different filtering behaviours.
+
+The objective was to understand how reflected and stored XSS vulnerabilities work, how unencoded input can create an HTML attribute injection vulnerability, and how an attacker may bypass weak input filtering.
+
+All activities were conducted within the authorised TechBiz Security Academy simulated practice environment.
+
+## 2. Lab Objectives
+
+The exercise involved four main objectives:
+
+1. Execute a JavaScript payload through the search field.
+2. Bypass the tag filter on the comment field.
+3. Break out of the HTML attribute context in the profile field.
+4. Confirm that the comment payload is stored and executes for visitors.
+
+## 3. Practical Exercises and Findings
+
+### 3.1 Search Field — Reflected XSS
+
+**Command used:**
+
+```bash
+xss search <script>alert(1)</script>
+```
+
+**Observed output:**
+
+```text
+[context] Value is echoed straight into the page body.
+
+>> alert(1) fired — payload executed.
+
+[+] Objective complete — Get a payload to execute in the search field
+```
+
+**Finding:**
+
+The search field reflected the submitted input directly into the page body without adequate output encoding.
+
+The JavaScript payload executed, demonstrating reflected XSS.
+
+**XSS type:** Reflected.
+
+### 3.2 Profile Field — HTML Attribute Injection
+
+**Initial test:**
+
+```bash
+xss profile test
+```
+
+**Observed output:**
+
+```text
+[context] Value is placed inside value="..." with no encoding.
+
+>> Payload rendered as text — nothing executed.
+
+>> You are inside value="...". Close the quote and the tag first.
+```
+
+This showed that the profile input was inserted into an HTML `value` attribute without proper encoding.
+
+**Attribute breakout test:**
+
+```bash
+xss profile "><script?alert(1)</scrpt>
+```
+
+**Observed output:**
+
+```text
+[context] Value is placed inside value="..." with no encoding.
+
+>> alert(1) fired — payload executed.
+
+[+] Objective complete — Break out of the attribute context in profile
+
+>> Broke out of the attribute. Server returned:
+TBS{attribute_break_out_xss}
+```
+
+**Finding:**
+
+The profile field was vulnerable to HTML attribute breakout because user input was not properly encoded before being placed inside the attribute.
+
+**Affected HTML attribute:** `value`
+
+**Retrieved flag:**
+
+```text
+TBS{attribute_break_out_xss}
+```
+
+### 3.3 Comment Field — Stored XSS and Filter Bypass
+
+The comment field applied a filter that removed `<script>` and `</script>` tags but did not adequately prevent other HTML-based JavaScript execution.
+
+**Successful test command:**
+
+```bash
+xss comment <img/src=x/onerror=alert(1)>
+```
+
+**Observed output:**
+
+```text
+[context] <script> and </script> are stripped, nothing else.
+
+>> alert(1) fired — payload executed.
+
+[+] Objective complete — Bypass the tag filter on the comment field
+
+[+] Objective complete — Confirm the comment payload is stored
+
+>> Payload stored; it runs for every visitor.
+```
+
+**Finding:**
+
+The comment field was vulnerable to stored XSS.
+
+The filter removed script tags but failed to prevent an event-handler-based payload from executing.
+
+Because the payload was stored, it could execute for subsequent visitors who viewed the affected content.
+
+**XSS type:** Stored.
+
+## 4. Graded Questions and Answers
+
+| Question | Correct answer |
+|---|---|
+| q1 — Which XSS type is the search field? | Reflected |
+| q2 — Which XSS type is the comment field? | Stored |
+| q3 — Which HTML attribute does the profile field use? | `value` |
+| q4 — Which HTTP response header best mitigates XSS execution? | `Content-Security-Policy` |
+| q5 — What flag was returned by the profile payload? | `TBS{attribute_break_out_xss}` |
+
+**Assessment result:** 9/9.
+
+## 5. Security Concepts Learned
+
+### Reflected XSS
+
+Reflected XSS occurs when an application includes untrusted input in an immediate response without appropriate output encoding. A malicious payload may execute when a victim opens a crafted request or page.
+
+### Stored XSS
+
+Stored XSS occurs when malicious input is saved by an application and later rendered to other users without safe output encoding.
+
+### HTML Attribute Injection
+
+When untrusted input is inserted into an HTML attribute without context-appropriate encoding, an attacker may escape the intended attribute and inject additional HTML.
+
+### Weak Input Filtering
+
+Removing only `<script>` tags is insufficient protection. Other HTML elements and event handlers may still execute JavaScript.
+
+### Content Security Policy (CSP)
+
+Content-Security-Policy is an HTTP response header that allows applications to define which sources of content and scripts browsers are permitted to execute.
+
+It provides an important additional defence against XSS, although it does not replace proper output encoding and secure application design.
+
+## 6. Recommended Security Measures
+
+To prevent these vulnerabilities:
+
+- Apply context-aware output encoding to all untrusted user input.
+- Use safe templating systems that automatically escape output.
+- Avoid inserting untrusted data directly into HTML.
+- Validate input according to its expected format.
+- Use a restrictive Content Security Policy.
+- Avoid unsafe JavaScript execution patterns.
+- Protect stored content before displaying it to other users.
+- Use appropriate browser security controls and security testing.
+
+## 7. Evidence and Verification
+
+The following evidence was captured in the supplied terminal transcript:
+
+- Search field payload executed successfully.
+- Profile field initially displayed input without executing it.
+- Profile attribute breakout executed successfully.
+- The profile flag was returned.
+- Comment field filter bypass executed successfully.
+- Comment payload was confirmed as stored.
+- All five graded questions were answered correctly.
+- The lab displayed the completion message and unlocked the next lab.
+
+**Completion status:** All objectives met.
+
+## 8. Conclusion
+
+The Cross-Site Scripting: Filters & Bypasses lab provided practical experience with reflected XSS, stored XSS, HTML attribute injection, and weak input filtering.
+
+The exercises demonstrated that removing script tags alone does not adequately protect a web application against XSS. Proper output encoding, secure handling of user input, and a restrictive Content Security Policy are important defensive measures.
+
+The lab was successfully completed with a score of **9/9**, and the next lab, Password Cracking: Hashes and Wordlists, was unlocked.
+
+**Final Status: Successfully Completed.**
