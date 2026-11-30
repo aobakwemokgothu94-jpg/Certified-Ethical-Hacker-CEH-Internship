@@ -1,0 +1,229 @@
+# NMAP NETWORK RECONNAISSANCE AND SERVICE ENUMERATION REPORT
+
+**Intern:** Aobakwe Mokgothu Kugombo (@aobakwe)  
+**Student ID:** TBS-2026-1041  
+**Track:** Ethical Hacking Internship  
+**Target IP:** `10.113.155.142`  
+**Internal hostname:** `ip-10-113-155-142.eu-central-1.compute.internal`  
+**Execution date:** November 1, 2026  
+
+---
+
+## 1. Overview
+
+This exercise documents a progressive Nmap network reconnaissance and service enumeration workflow against a target Linux host at `10.113.155.142`.
+
+The objective was to identify open network ports, detect running services and their versions, increase scan visibility through verbosity, save scan results in multiple formats, inspect selected ports, and perform broader enumeration using the Nmap Scripting Engine (NSE).
+
+The exercise demonstrates how network reconnaissance can support security assessments by identifying exposed services and collecting information about the target system.
+
+## 2. Step-by-Step Command Execution and Methodology
+
+### 2.1 Initial Service Version Detection (`-sV`)
+
+**Objective:** Identify service versions on open ports without immediately performing a broader aggressive scan.
+
+**Command:**
+
+```bash
+nmap -sV 10.113.155.142
+```
+
+The `-sV` option enables service version detection. Nmap probes discovered open ports to identify the applications and versions associated with those services.
+
+### 2.2 Increasing Scan Verbosity (`-v` / `-vv`)
+
+**Objective:** Obtain more detailed scan progress and diagnostic information.
+
+**Command:**
+
+```bash
+nmap -sV -vv 10.113.155.142
+```
+
+The `-vv` option increases verbosity to level two. This provides additional information about scan progress and discovered results, helping with troubleshooting and scan interpretation.
+
+### 2.3 Saving Scan Results (`-oA`, `-oN`, `-oG`)
+
+**Objective:** Preserve scan results for documentation, later analysis and automated processing.
+
+**A. Save all major formats (`-oA`):**
+
+```bash
+nmap -sV -vv -oA target_scan 10.113.155.142
+```
+
+This creates output files in Nmap's normal, XML and greppable formats.
+
+**B. Save normal output (`-oN`):**
+
+```bash
+nmap -sV -vv -oN scan_results.txt 10.113.155.142
+```
+
+This saves a human-readable scan report in `scan_results.txt`.
+
+**C. Save greppable output (`-oG`):**
+
+```bash
+nmap -sV -vv -oG scan_results.gnmap 10.113.155.142
+```
+
+This saves a greppable format that can be used for basic automated parsing and processing.
+
+### 2.4 Targeting Specific Ports (`-p`)
+
+**Objective:** Restrict scanning to selected ports or investigate an individual service.
+
+**Specific port list:**
+
+```bash
+nmap -p 22,53,80,8443 10.113.155.142
+```
+
+**Single-port check — Port 80:**
+
+```bash
+nmap -p 80 10.113.155.142
+```
+
+The `-p` option specifies which ports Nmap should examine instead of scanning the default port range.
+
+### 2.5 Aggressive Scan and Nmap Scripting Engine
+
+**Objective:** Perform broader reconnaissance using OS detection, service detection, default scripts and vulnerability-related NSE checks.
+
+**Command:**
+
+```bash
+sudo nmap -T5 -sV -vv -A --script=vuln 10.113.155.142
+```
+
+The command combines several Nmap features:
+
+- `sudo` — Runs Nmap with elevated privileges.
+- `-T5` — Uses the fastest timing template.
+- `-sV` — Detects service versions.
+- `-vv` — Provides detailed scan output.
+- `-A` — Enables aggressive detection features, including OS detection, version detection, default scripts and traceroute.
+- `--script=vuln` — Runs NSE scripts categorised for vulnerability checks.
+
+**Operational note:** The `-T5` timing template is highly aggressive and may reduce reliability on slower or unstable networks. A less aggressive timing template may be more appropriate when scan accuracy and service stability are priorities.
+
+## 3. Summary of Scan Results
+
+### 3.1 Open Ports and Services
+
+| Port | Protocol | State | Service | Version / Details |
+|---|---|---|---|---|
+| 22 | TCP | Open | SSH | OpenSSH 9.6p1 Ubuntu 3ubuntu13.20 (Protocol 2.0) |
+| 53 | TCP | Open | Domain / DNS | dnsmasq 2.91 |
+| 80 | TCP | Closed | HTTP | Connection refused |
+| 7777 | TCP | Filtered | cbt | No response |
+| 7778 | TCP | Filtered | interwise | No response |
+| 8443 | TCP | Open | SSL/HTTPS-alt | Amazon DCV remote desktop web interface |
+
+### 3.2 Host and Operating-System Intelligence
+
+| Attribute | Reported result |
+|---|---|
+| Operating-system guess | Linux (Linux Kernel 2.6.32 / Ubuntu environment) |
+| Estimated uptime | Approximately 33.3 days |
+| Estimated uptime reference | Since September 29, 2026 |
+| Network distance | 0 hops (reported local/direct interface context) |
+
+These are Nmap-derived estimates and fingerprints, not independently verified operating-system or uptime facts.
+
+## 4. Key Findings and Security Takeaways
+
+### 4.1 SSH — TCP Port 22
+
+**Detected service:** OpenSSH 9.6p1 Ubuntu 3ubuntu13.20
+
+SSH was identified as an open service on TCP port 22. The supplied NSE findings indicate that the `ssh-hostkey` script exposed supported host-key information, including ECDSA and ED25519 keys.
+
+**Security considerations:**
+
+- Restrict SSH access to authorised management networks.
+- Use strong authentication and disable unnecessary authentication methods.
+- Prefer key-based authentication where appropriate.
+- Keep OpenSSH updated with security patches.
+- Monitor authentication logs for suspicious access attempts.
+
+### 4.2 DNS — TCP Port 53
+
+**Detected service:** dnsmasq 2.91
+
+The scan identified dnsmasq as an active DNS-related service. The supplied NSE findings indicate that `dns-nsid` was used to inspect DNS server information.
+
+**Security considerations:**
+
+- Restrict DNS access to intended clients and networks.
+- Avoid exposing unnecessary DNS information.
+- Keep dnsmasq updated.
+- Review forwarding and resolver configuration.
+- Monitor for unauthorised DNS queries and abuse.
+
+### 4.3 Amazon DCV — TCP Port 8443
+
+**Detected service:** Amazon DCV remote desktop web interface
+
+The scan identified Amazon DCV on TCP port 8443. The service returned HTTP/1.0 `400 Bad Request` responses to raw TCP probes, while the SSL/TLS certificate exposed self-signed certificate attributes.
+
+The supplied certificate common name was:
+
+```text
+ip-172-31-39-192
+```
+
+**Security considerations:**
+
+- Restrict remote desktop access to trusted networks or approved VPN connections.
+- Enforce strong authentication.
+- Use appropriately managed TLS certificates.
+- Review access logs and remote-session activity.
+- Disable unnecessary remote desktop services.
+
+### 4.4 Closed and Filtered Ports
+
+The scan reported TCP port 80 as closed, with a connection-refused response. Ports 7777 and 7778 were reported as filtered, with no response.
+
+A closed port indicates that the target responded but no service was accepting connections on that port at the time of the scan. A filtered result indicates that Nmap could not determine whether the port was open because network filtering or a lack of response prevented a conclusive result.
+
+## 5. Overall Assessment
+
+The reconnaissance identified three open TCP ports:
+
+- **22/tcp:** SSH
+- **53/tcp:** DNS / dnsmasq
+- **8443/tcp:** Amazon DCV
+
+The scan also identified one closed port and two filtered ports among the reported results.
+
+The exposed SSH and remote desktop services represent important access-control considerations. The DNS service should also be reviewed to ensure that it is exposed only to intended clients.
+
+No confirmed exploitable vulnerability or successful compromise was documented in the supplied results. The use of `--script=vuln` indicates that vulnerability-related checks were requested, but individual NSE vulnerability findings were not supplied.
+
+## 6. Conclusion
+
+This exercise demonstrated a progressive Nmap reconnaissance workflow, beginning with service version detection and increasing scan verbosity before saving results in multiple formats. Specific-port scanning and aggressive NSE-based enumeration were also performed.
+
+The findings identified SSH, dnsmasq and Amazon DCV services on the target host, along with closed and filtered ports. The collected service information can be used to guide further security assessment, configuration review and defensive hardening.
+
+The exercise reinforced the importance of identifying exposed services, understanding port states, interpreting service fingerprints and preserving scan results for repeatable security reporting.
+
+## 7. Evidence and Submission Checklist
+
+- [ ] Initial `nmap -sV` output.
+- [ ] Verbose `nmap -sV -vv` output.
+- [ ] Generated `target_scan.nmap` file.
+- [ ] Generated `target_scan.xml` file.
+- [ ] Generated `target_scan.gnmap` file.
+- [ ] Normal output file `scan_results.txt`.
+- [ ] Greppable output file `scan_results.gnmap`.
+- [ ] Specific-port scan output.
+- [ ] Port 80 scan output.
+- [ ] Aggressive NSE scan output.
+- [ ] Evidence of detected SSH, DNS and Amazon DCV services.
+
+**Report status:** Prepared from the supplied commands and scan findings. Original terminal screenshots and generated output files were not included in the supplied material.
