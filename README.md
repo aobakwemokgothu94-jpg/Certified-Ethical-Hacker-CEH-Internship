@@ -16,16 +16,16 @@ Welcome to my official **Certified Ethical Hacker (CEH) Internship** repository!
 | **Week 2** | Task 6 | Vulnerable Lab Setup — Metasploitable / DVWA | Completed (10/10) |
 | **Week 3** | Task 7 | Footprinting & OSINT (Passive Reconnaissance) | Completed (10/10) |
 | **Week 3** | Task 8 | Network Scanning with Nmap | Completed (10/10) |
-| **Week 3** | Task 9 | Enumeration — Digging Deeper into Services | Upcoming / In Progress |
-| **Week 4** | Task 10 | Vulnerability Scanning Basics | Locked |
-| **Week 4** | Task 11 | How the Web Works + Burp Suite Intro | Locked |
-| **Week 4** | Task 12 | OWASP Top 10 — Web Vulnerabilities Overview | Locked |
-| **Week 5** | Task 13 | SQL Injection (Hands-on with DVWA) | Locked |
-| **Week 5** | Task 14 | Cross-Site Scripting (XSS) — DVWA | Locked |
-| **Week 5** | Task 15 | Brute Force & Authentication Attacks (Hydra) | Locked |
-| **Week 6** | Task 16 | Metasploit — Exploit a Vulnerable Machine | Locked |
-| **Week 6** | Task 17 | Password Cracking — Hashes (John / Hashcat) | Locked |
-| **Week 6** | Task 18 | CAPSTONE — Full Pentest + Professional Report | Locked |
+| **Week 3** | Task 9 | Enumeration — Digging Deeper into Services |Completed (10/10)  |
+| **Week 4** | Task 10 | Vulnerability Scanning Basics |Completed (10/10) |
+| **Week 4** | Task 11 | How the Web Works + Burp Suite Intro | Completed (10/10) |
+| **Week 4** | Task 12 | OWASP Top 10 — Web Vulnerabilities Overview | Completed (10/10) |
+| **Week 5** | Task 13 | SQL Injection (Hands-on with DVWA) | Completed (10/10) |
+| **Week 5** | Task 14 | Cross-Site Scripting (XSS) — DVWA |  Completed (10/10)|
+| **Week 5** | Task 15 | Brute Force & Authentication Attacks (Hydra) |  Completed (10/10)|
+| **Week 6** | Task 16 | Metasploit — Exploit a Vulnerable Machine | Completed (10/10) |
+| **Week 6** | Task 17 | Password Cracking — Hashes (John / Hashcat) |Completed (10/10) |
+| **Week 6** | Task 18 | CAPSTONE — Full Pentest + Professional Report |Completed (10/10)  |
 
 ---
 
