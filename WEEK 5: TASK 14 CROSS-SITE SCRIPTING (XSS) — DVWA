@@ -1,0 +1,168 @@
+# WEEK 5: TASK 14 REPORT — CROSS-SITE SCRIPTING (XSS) — DVWA
+
+**Intern:** Aobakwe Mokgothu Kugombo (@aobakwe)  
+**Student ID:** TBS-2026-1041  
+**Track:** Ethical Hacking Internship  
+**Submission Date:** November 15, 2026  
+
+---
+
+## 1. Cross-Site Scripting (XSS) Overview
+
+Cross-Site Scripting (XSS) is a client-side code injection vulnerability that allows an attacker to inject malicious scripts, typically JavaScript, into a trusted web application. Because the injected script executes in a victim's browser within the context of the vulnerable website, it can misuse the user's trust in that site and interact with resources available to the page.
+
+### 1.1 Reflected XSS vs. Stored XSS
+
+| Attribute | Reflected XSS (Non-Persistent) | Stored XSS (Persistent) |
+|---|---|---|
+| Delivery mechanism | Malicious script is embedded in an HTTP request, such as a crafted URL or search parameter, and echoed back in the server response. | Malicious script is submitted through an input form, such as a guestbook, comment box or profile field, and stored in the backend database. |
+| Victim interaction | Usually requires the victim to open a specially crafted link or otherwise submit the malicious request. | Executes when a user loads the affected page containing the stored payload. |
+| Scope and risk | Often targets users who interact with the crafted request. | Can affect multiple visitors and administrators who view the affected content. |
+
+## 2. Step-by-Step DVWA Exploitation Walkthrough
+
+### Environment Configuration
+
+| Item | Configuration |
+|---|---|
+| Target application | Damn Vulnerable Web Application (DVWA) |
+| Environment | Controlled lab environment |
+| Security level | Low |
+| Modules tested | XSS (Reflected) and XSS (Stored) |
+
+### 2.1 Reflected XSS Exploitation
+
+**Module:** XSS (Reflected)
+
+**Objective:** Inject a JavaScript proof-of-concept payload into the name input parameter and determine whether it is reflected into the HTML response and executed by the browser.
+
+**Steps performed:**
+
+1. Navigated to the XSS (Reflected) tab in DVWA.
+2. Entered the following proof-of-concept payload into the "What's your name?" input field:
+
+```html
+<script>alert(1)</script>
+```
+
+3. Clicked **Submit**.
+
+**Result:** The application reflected the unescaped input into the page. The browser executed the injected JavaScript and displayed an alert pop-up containing the value `1`.
+
+**Evidence screenshot:**  
+[Insert DVWA Reflected XSS Alert Screenshot Here]
+
+### 2.2 Stored XSS Exploitation
+
+**Module:** XSS (Stored)
+
+**Objective:** Submit a persistent JavaScript payload through the DVWA Guestbook and test whether it is stored and executed when the page is loaded.
+
+**Steps performed:**
+
+1. Navigated to the XSS (Stored) guestbook page in DVWA.
+2. Entered `InternTest` in the Name field.
+3. Entered the following payload in the Message field:
+
+```html
+<script>alert('Stored XSS')</script>
+```
+
+4. Clicked **Sign Guestbook**.
+
+**Result:** The supplied test result indicates that the application stored the payload without adequate sanitisation or output encoding. The browser executed the script after submission and displayed an alert containing `Stored XSS`. The alert also appeared when the page was refreshed, demonstrating persistent execution.
+
+**Evidence screenshot:**  
+[Insert DVWA Stored XSS Alert Screenshot Here]
+
+## 3. Real-World Security Impact
+
+Although `alert(1)` is a harmless proof of concept, it demonstrates that attacker-controlled JavaScript can execute in the context of a vulnerable application. In a real-world scenario, XSS can create several security risks.
+
+### 3.1 Session Hijacking
+
+Malicious JavaScript may attempt to access session information exposed to the page and misuse it to impersonate an authenticated user. Properly configured `HttpOnly` cookies help prevent JavaScript from reading session cookies.
+
+### 3.2 Credential Harvesting and Phishing
+
+An attacker may inject fake login prompts or overlays into a trusted website to trick users into disclosing credentials.
+
+### 3.3 Unauthorised Actions and Account Takeover
+
+Injected scripts may cause a victim's browser to send authenticated requests. Depending on the application's protections, this can lead to unauthorised account changes or other actions.
+
+### 3.4 Website Defacement and Malware Delivery
+
+An attacker may alter displayed content, redirect visitors to malicious websites, or expose users to harmful downloads.
+
+## 4. Remediation and Defensive Controls
+
+Preventing reflected and stored XSS requires layered controls that ensure untrusted content is handled safely.
+
+### 4.1 Context-Aware Output Encoding
+
+Encode user-supplied data before rendering it in an HTML response. Characters such as `<`, `>`, `&`, double quotes and single quotes must be handled according to the output context.
+
+**PHP example:**
+
+```php
+htmlspecialchars($input, ENT_QUOTES, 'UTF-8');
+```
+
+Encoding should be appropriate to the context in which the data is inserted, such as HTML text, an HTML attribute, JavaScript or a URL.
+
+### 4.2 Strict Input Validation and Sanitisation
+
+Validate user input on the server side using allow-lists where practical. For example, a username field may permit only expected alphanumeric characters.
+
+Where rich HTML input is required, use a vetted HTML sanitisation library, such as DOMPurify or sanitize-html, configured to remove unsafe elements and attributes.
+
+### 4.3 Content Security Policy (CSP)
+
+Configure a restrictive HTTP Content-Security-Policy response header to control which sources may load scripts.
+
+Example directive:
+
+```http
+Content-Security-Policy: script-src 'self'
+```
+
+A production CSP should be designed for the application's requirements. Avoid relying on CSP as a replacement for output encoding and safe handling of user input.
+
+### 4.4 Secure Cookie Flags — HttpOnly
+
+Set the `HttpOnly` attribute on sensitive session cookies. This prevents client-side JavaScript from reading those cookies through interfaces such as `document.cookie`.
+
+Also configure appropriate `Secure` and `SameSite` cookie attributes as part of the application's session-security controls.
+
+## 5. TryHackMe Practical Lab Completion
+
+**Mandatory room reported as completed:**
+
+| Room | Reported completion |
+|---|---:|
+| XSS | 100% |
+
+**Evidence screenshot:**  
+[Insert TryHackMe XSS Room Completion Screenshot Here]
+
+The completion percentage is recorded as supplied. The actual screenshot and direct room URL were not included in the material provided for this report. Attach the completion screenshot before submission.
+
+## 6. Conclusion
+
+This practical exercise demonstrated reflected and stored Cross-Site Scripting vulnerabilities in a controlled DVWA environment configured at Low security.
+
+The reflected XSS test showed how an application can execute JavaScript when untrusted input is returned to a page without appropriate output encoding. The stored XSS test demonstrated the additional risk created when malicious input is saved and later rendered to visitors.
+
+The exercise highlighted the importance of context-aware output encoding, server-side input validation, safe HTML sanitisation, Content Security Policy, and secure cookie configuration. Applying these controls helps protect users and applications against client-side script injection.
+
+## 7. Submission Evidence Checklist
+
+- [ ] DVWA environment configured at Low security.
+- [ ] Reflected XSS payload and browser alert screenshot.
+- [ ] Stored XSS payload and browser alert screenshot.
+- [ ] Stored XSS persistence demonstrated after refreshing the page.
+- [ ] TryHackMe XSS room completion screenshot showing 100%.
+- [ ] Screenshots checked to ensure they do not expose unrelated personal or session information.
+
+**Report status:** Exploitation walkthrough and defensive analysis documented from the supplied results. Screenshots and completion evidence still need to be attached.
