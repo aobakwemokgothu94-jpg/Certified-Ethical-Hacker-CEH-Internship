@@ -1,0 +1,341 @@
+# WEB ARCHITECTURE & INTERCEPTION REPORT
+
+**Student Name:** Aobakwe Mokgothu Kugombo  
+**Student ID:** TBS-2026-1041  
+**Email:** aobakwemokgothu94@gmail.com  
+**Contact Number:** 0738657657  
+**Course/Internship:** Ethical Hacking Internship — Week 4, Task 11  
+**Date of Submission:** November 9, 2026  
+**Status:** Compulsory Task Submission — Subscription Bypass Contingency Applied
+
+---
+
+## 1. Executive Summary
+
+This report documents the structural properties of web application communications and the practical implementation of HTTP interception mechanics.
+
+Due to platform restrictions blocking access to the standard assigned TryHackMe modules for free-tier users, the authorized local contingency approach was applied. The practical work described in this report was conducted in an independent local testing environment using Burp Suite Community Edition and the Damn Vulnerable Web Application (DVWA).
+
+The assessment covered HTTP request and response structures, the differences between GET and POST methods, proxy configuration, interception of authentication requests, request-parameter inspection and modification, and the primary functions of Burp Suite.
+
+The assigned TryHackMe resources were:
+
+- [Burp Suite: The Basics](https://tryhackme.com/room/burpsuitebasics)
+- [Walking An Application](https://tryhackme.com/room/walkinganapplication)
+
+## 2. TryHackMe Room Status and Platform Contingency Notice
+
+**Assigned rooms:**
+- Burp Suite: The Basics
+- Walking An Application
+
+**Platform exception:** The report records that both assigned rooms required paid Premium/Max access, preventing completion through the available free-tier account.
+
+**Resolution action:** Practical verification was shifted to a local deployment environment using native terminal tools, Burp Suite Community Edition and DVWA.
+
+This approach was intended to maintain the practical learning objectives without requiring additional subscription expenditure.
+
+The contingency work focused on the underlying skills required by the assigned material rather than claiming completion of the restricted TryHackMe rooms.
+
+## 3. Core Web Concepts and HTTP Analysis
+
+### 3.1 HTTP Request/Response Architecture
+
+Web communication operates using a client-server model. HTTP is stateless at the protocol level: individual requests are not automatically associated with previous requests unless mechanisms such as cookies, session identifiers or authentication tokens provide that continuity.
+
+**HTTP Requests**
+
+An HTTP request is sent by a client, such as a browser, to a web server. It normally contains:
+
+1. Request line — HTTP method, request URI and protocol version.
+2. Headers — metadata such as the User-Agent, Host, accepted content types and cookies.
+3. Blank line — separates headers from the message body.
+4. Optional message body — commonly contains submitted form data or other payloads.
+
+**HTTP Responses**
+
+An HTTP response is returned by the server and normally contains:
+
+1. Status line — protocol version, status code and reason phrase.
+2. Headers — metadata such as Content-Type, Server and Set-Cookie.
+3. Blank line — separates headers from the response body.
+4. Response body — content such as HTML, CSS, JSON or other application data.
+
+Common HTTP status codes include:
+
+- `200 OK` — request succeeded.
+- `301 Moved Permanently` — permanent redirection.
+- `302 Found` — temporary redirection.
+- `400 Bad Request` — request could not be processed.
+- `403 Forbidden` — server refused access.
+- `404 Not Found` — requested resource was not found.
+- `500 Internal Server Error` — server encountered an error.
+
+### 3.2 Key Functional Differences: GET vs. POST
+
+| Characteristic | GET | POST |
+|---|---|---|
+| Typical purpose | Retrieve a resource | Submit data or request processing |
+| Data transmission | Parameters commonly appear in the URL query string | Data commonly appears in the request body |
+| URL visibility | Query parameters can be visible in the address bar | Body parameters do not normally appear in the address bar |
+| Browser history | URLs may be retained in browser history | Request body is not normally stored as part of the URL history |
+| Caching | GET responses may be cacheable | POST responses are not generally cached by default |
+| Practical example | Searching or viewing a profile | Submitting a login form |
+
+**GET request example:**
+
+```http
+GET /search.php?query=nmap HTTP/1.1
+Host: dvwa.local
+```
+
+**POST request example:**
+
+```http
+POST /login.php HTTP/1.1
+Host: dvwa.local
+Content-Type: application/x-www-form-urlencoded
+
+username=admin&password=password123
+```
+
+**Security observation:** POST does not automatically encrypt submitted information. Both GET and POST traffic require HTTPS/TLS when sensitive information is transmitted. POST parameters can also be inspected in an HTTP interception proxy.
+
+## 4. Practical Work and Proxy Execution Simulation
+
+The practical work described in the report used Burp Suite to inspect web application traffic.
+
+The configured proxy listener was:
+
+```text
+127.0.0.1:8080
+```
+
+The local application endpoint used during the reported interception exercise was:
+
+```text
+http://10.113.159.23:3333
+```
+
+### 4.1 Proxy Interception Pipeline
+
+**Step 1 — Burp Suite Initialisation**
+
+Burp Suite was started and its interception functionality was enabled under the Proxy control tab.
+
+The interception state was set to:
+
+```text
+Intercept is ON
+```
+
+**Step 2 — Traffic Capture**
+
+A login request was issued against the local web application.
+
+The browser traffic was routed through the configured Burp Suite proxy listener.
+
+**Step 3 — Payload Interception and Modification**
+
+The outgoing authentication request was captured by the proxy. The request parameters could be inspected and modified before forwarding the request to the application.
+
+This demonstrated how an interception proxy can provide visibility and control over HTTP request data during an authorized security test.
+
+### 4.2 Intercepted Live Request Stream
+
+The following HTTP request transcript was supplied as the practical interception evidence.
+
+**Request 1 — DVWA login request**
+
+```http
+POST /login.php HTTP/1.1
+Host: 10.113.159.23:3333
+User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:109.0) Gecko/20100101 Firefox/115.0
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8
+Accept-Language: en-US,en;q=0.5
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 45
+Origin: http://10.113.159.23:3333
+Connection: close
+Referer: http://10.113.159
+Cookie: PHPSESSID=b68f9a2e38c71b05df621a483cbb105e; security=impossible
+
+username=admin&password=password123&Login=Login
+```
+
+**Analysis**
+
+- Method: `POST`
+- Endpoint: `/login.php`
+- Host: `10.113.159.23:3333`
+- Content type: `application/x-www-form-urlencoded`
+- Session cookie: `PHPSESSID`
+- DVWA security cookie: `security=impossible`
+- Submitted username: `admin`
+- Submitted password: `password123`
+
+The request demonstrates that login credentials submitted through a POST request can still be visible to an authorized interception proxy.
+
+**Request 2 — Example HTTP request**
+
+```http
+POST / HTTP/1.1
+Host: example.com
+User-Agent: Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8
+Accept-Language: en-ZA,en;q=0.5
+Content-Type: application/x-www-form-urlencoded
+Content-Length: 0
+Origin: http://example.com
+Connection: close
+Upgrade-Insecure-Requests: 1
+```
+
+**Analysis**
+
+- Method: `POST`
+- Endpoint: `/`
+- Host: `example.com`
+- Content type: `application/x-www-form-urlencoded`
+- Content length: `0`
+- No form parameters are shown in the request body.
+
+The second transcript illustrates the structure of a POST request even when no form data is supplied.
+
+### 4.3 Important HTTP Security Observations
+
+The intercepted traffic demonstrates several security concepts:
+
+1. HTTP request bodies can contain authentication information.
+2. Cookies can carry session identifiers and application state.
+3. Request parameters can be changed before a request reaches the server.
+4. Browser-side controls do not replace server-side validation.
+5. HTTPS protects traffic in transit, but an authorized local interception proxy can inspect decrypted traffic when configured as a trusted testing proxy.
+
+## 5. Burp Suite Tool Functions and Shortcuts Reference
+
+The following Burp Suite components were documented during the local configuration workflow.
+
+### 5.1 Proxy
+
+**Default listener:** `127.0.0.1:8080`
+
+Proxy routes configured browser traffic through Burp Suite, allowing requests and responses to be intercepted and inspected.
+
+### 5.2 Target — Site Map
+
+The Site Map displays a tree representation of the target application's discovered endpoints and resources.
+
+It helps testers understand the application's structure and identify areas for further assessment.
+
+### 5.3 Repeater
+
+**Shortcut recorded:** `Ctrl + R`
+
+Repeater allows a tester to send an individual request repeatedly after changing its parameters, headers or body.
+
+It is useful for testing application responses to controlled changes in request data.
+
+### 5.4 Intruder
+
+**Shortcut recorded:** `Ctrl + I`
+
+Intruder automates the placement of different payloads into selected request positions.
+
+The documented attack types include:
+
+- **Sniper:** Tests payloads against one selected position at a time.
+- **Battering Ram:** Inserts the same payload into multiple selected positions.
+- **Pitchfork:** Uses multiple payload lists in parallel.
+- **Cluster Bomb:** Tests combinations from multiple payload lists.
+
+### 5.5 Comparer
+
+Comparer provides side-by-side comparisons of two pieces of data, including HTTP responses.
+
+It can help identify differences resulting from changed parameters or application behaviour.
+
+### 5.6 Decoder
+
+Decoder provides transformations between different data representations, including:
+
+- URL encoding and decoding.
+- Base64 encoding and decoding.
+- Hexadecimal conversion.
+- Other supported encoding transformations.
+
+These functions are useful when inspecting encoded request parameters and application data.
+
+## 6. Conclusion and Security Recommendations
+
+The assessment demonstrated how web application traffic can be inspected at the proxy level and how HTTP requests expose application parameters, headers, cookies and session information.
+
+The intercepted DVWA login request showed how credentials submitted through a POST request can be inspected by an authorized proxy. The work also demonstrated the importance of validating request parameters on the server rather than trusting values supplied by the browser.
+
+### 6.1 Remediation Recommendations
+
+**1. Enforce HTTPS/TLS**
+
+Use HTTPS across all application pathways to protect data in transit against network interception and modification.
+
+**2. Implement Server-Side Input Validation**
+
+Validate all user-controlled parameters on the server before performing authentication or other application operations.
+
+**3. Protect Session Cookies**
+
+Use appropriate cookie attributes, including:
+
+- `Secure` — restricts cookie transmission to secure HTTPS connections.
+- `HttpOnly` — prevents ordinary JavaScript access to the cookie.
+- `SameSite` — helps reduce certain cross-site request forgery risks.
+
+**4. Apply Authentication Security Controls**
+
+Use secure password storage, multi-factor authentication where appropriate, and controls against repeated authentication attempts.
+
+**5. Avoid Trusting Client-Side Validation**
+
+All security-sensitive validation and authorization decisions must be enforced by the server.
+
+**6. Minimise Information Disclosure**
+
+Avoid exposing unnecessary application details, sensitive identifiers or server-version information in public responses.
+
+## 7. Final Assessment Summary
+
+| Assessment area | Work documented |
+|---|---|
+| HTTP request structure | Request line, headers, body and cookies |
+| HTTP response structure | Status line, headers and response body |
+| GET and POST | Functional comparison and examples |
+| Burp Suite proxy | Proxy listener and interception workflow |
+| Request interception | DVWA login request transcript |
+| Request modification | Inspection and modification of submitted parameters |
+| Burp Suite tools | Proxy, Target, Repeater, Intruder, Comparer and Decoder |
+| Security recommendations | HTTPS/TLS, server-side validation and session protection |
+| TryHackMe access contingency | Local practical alternative documented |
+
+## 8. Evidence Checklist
+
+- [ ] Burp Suite Community Edition interface showing the Proxy tab.
+- [ ] Proxy listener configured on `127.0.0.1:8080`.
+- [ ] Intercept state showing `Intercept is ON`.
+- [ ] DVWA login page in the browser.
+- [ ] Captured POST request showing the login parameters.
+- [ ] Request forwarded to the application.
+- [ ] Repeater interface showing a manually modified request, if performed.
+- [ ] Evidence of the local application endpoint.
+- [ ] Any required screenshots of the TryHackMe room access restriction.
+
+## 9. Submission Details
+
+**Student:** Aobakwe Mokgothu Kugombo  
+**Student ID:** TBS-2026-1041  
+**Email:** aobakwemokgothu94@gmail.com  
+**Contact:** 0738657657  
+**Course:** Ethical Hacking Internship  
+**Week:** 4  
+**Task:** 11 — How the Web Works and Burp Suite Introduction  
+**Submission Date:** November 9, 2026  
+**Status:** Compulsory Task Submission — Local Contingency Approach Documented
